@@ -1,9 +1,12 @@
+name: ferremax
+
 services:
   ferreteria:
     build:
       context: .
       dockerfile: Dockerfile
 
+    image: ferremax:latest
     container_name: ferremax-web
 
     ports:
