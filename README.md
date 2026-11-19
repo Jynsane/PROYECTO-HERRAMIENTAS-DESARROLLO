@@ -41,19 +41,24 @@
 * **Catálogo Dinámico con Búsqueda & Filtros:** Filtrado instantáneo por categorías (*Herramientas, Construcción, Electricidad, Plomería, Pintura y Seguridad*) y barra de búsqueda por nombre o descripción.
 * **Módulo de Ofertas:** Visualización dinámica de promociones con cálculo automático de descuentos, precios tachados y botón para generar nuevas combinaciones.
 * **Próximos Productos:** Sección de herramientas y suministros que pronto estarán disponibles, con consulta por WhatsApp.
+* **Navegación y marca responsivas:** El encabezado presenta el logo FerreMax en formato horizontal y adapta el menú a pantallas pequeñas. El orden es Inicio, Categorías, Catálogo, Nosotros y Contacto; el menú Catálogo agrupa el catálogo completo, ofertas, próximos productos y el acceso a reseñas y devoluciones.
 * **Carrito de Compras Persistente (Drawer Lateral):**
   * Contador dinámico en la barra superior.
   * Almacenamiento local mediante `localStorage` para no perder la selección al navegar.
-  * Controles interactivos para aumentar (`+`), reducir (`-`) o eliminar ítems.
+  * Controles interactivos para aumentar (`+`), reducir (`-`) o eliminar ítems; al retirar un producto se pide confirmación y aparece una carita triste como aviso.
   * Cálculo del total en soles (`S/.`).
   * **Consulta por WhatsApp:** Genera un mensaje estructurado con los productos seleccionados para confirmar disponibilidad y entrega.
 * **Página de Contacto:** Formulario con selector de categoría de consulta, confirmación interactiva y datos de atención.
+* **Reseñas y calificaciones:** Los usuarios con sesión iniciada pueden puntuar de 0 a 5 estrellas, reseñar productos y adjuntar una imagen. El administrador puede responder o eliminar reseñas desde el panel. El catálogo muestra promedios, popularidad y productos destacados según las reseñas disponibles en el navegador.
+* **Catálogo ampliado:** Incluye 30 herramientas y materiales nuevos, búsqueda por etiquetas y categorías administrables desde el panel.
+* **Checkout simulado:** Presenta el flujo de compra y muestra confeti al completarlo; no procesa cargos, transferencias ni comprobantes tributarios.
+* **Devoluciones:** Formulario con ID del producto, motivo, usuario y teléfono. Las solicitudes se guardan en el navegador y no se envían a un servidor.
 * **Inicio de Sesión con Roles (Usuario / Administrador):**
   * Página `Login.html` con pestañas para **iniciar sesión** y **crear cuenta** (los registros nuevos son de tipo *cliente*).
   * Contraseñas guardadas como hash **SHA-256** y validación de correo y contraseña segura.
   * Menú de usuario en el header con nombre, rol y opción de cerrar sesión.
   * **Panel de Administración** (`Admin.html`), protegido solo para administradores: resumen del negocio, alta/edición/eliminación de productos del catálogo y gestión de roles de usuarios.
-  * Cuentas de prueba: `admin@ferremax.pe / Admin123` (administrador) y `cliente@ferremax.pe / Cliente123` (cliente).
+  * Cuentas precargadas: `admin@ferremax.pe / Admin123` (administrador) y `cliente@ferremax.pe / Cliente123` (cliente).
 * **Diseño 100% Responsivo:** Adaptación completa a dispositivos móviles mediante menú hamburguesa y navegación táctil accesible.
 
 ---
@@ -105,13 +110,21 @@ PROYECTO-HERRAMIENTAS-DESARROLLO/
 ├── Ofertas_Catalogo.html   # Productos con descuentos dinámicos
 ├── Proximos_Agregados.html # Próximos productos
 ├── Contacto.html           # Centro de Atención, Formulario y Canales Oficiales
+├── Resenas.html            # Reseñas de productos
+├── Devoluciones.html       # Formulario de solicitud de devolución
 ├── styles.css              # Estilos globales: paleta industrial y diseño responsivo
 ├── Login.html              # Inicio de sesión y registro de clientes
 ├── Admin.html              # Panel de administración (solo rol administrador)
 ├── auth.js                 # Módulo de sesión: usuarios, roles y menú de usuario
 ├── login.js                # Lógica de la página de Login
 ├── admin.js                # Gestión de productos y usuarios del panel admin
+├── resenas.js              # Publicación y visualización local de reseñas
+├── rating-utils.js         # Promedios y etiquetas de calificación por producto
+├── devoluciones.js         # Solicitudes de devolución guardadas en el navegador
 ├── tests/auth.test.js      # Pruebas automáticas del login (GitHub Actions)
+├── tests/reviews.test.js   # Pruebas automáticas de reseñas
+├── tests/ratings.test.js   # Pruebas automáticas de promedios y etiquetas
+├── tests/returns.test.js   # Pruebas automáticas de devoluciones
 ├── script.js               # Slider, filtros, carrito, LocalStorage y WhatsApp
 └── README.md               # Documentación General del Proyecto
 ```

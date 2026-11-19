@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pasarela de Pago Segura | FerreMax</title>
+    <title>Pago simulado | FerreMax</title>
     <meta name="description"
-        content="Pasarela de pago segura y cifrada de FerreMax. Paga con tarjeta de débito/crédito, billeteras digitales Yape/Plin o coordina tu compra por WhatsApp.">
+        content="Simula el flujo de compra de FerreMax. No se realizan cobros ni se emiten comprobantes.">
 
     <!-- Favicon -->
     <link rel="icon"
@@ -39,7 +39,7 @@
                     <path
                         d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" />
                 </svg>
-                <span>Cifrado SSL 256-Bit | PCI-DSS Compliant</span>
+                <span>Pago simulado · No se realizan cobros</span>
             </div>
 
             <a href="Catalogo.html" class="checkout-back-link">
@@ -58,7 +58,7 @@
             <div class="step-divider"></div>
             <div class="step-item is-active">
                 <span class="step-num">2</span>
-                <span>2. Datos & Pago Seguro</span>
+                <span>2. Datos y pago simulado</span>
             </div>
             <div class="step-divider"></div>
             <div class="step-item">
@@ -92,7 +92,7 @@
                         <span class="card-title-icon">👤</span>
                         <h3>1. Datos de Contacto y Facturación</h3>
                     </div>
-                    <span class="checkout-badge-pill">Norma SUNAT</span>
+                    <span class="checkout-badge-pill">Vista previa del comprobante</span>
                 </div>
 
                 <!-- Tipo de Comprobante -->
@@ -223,20 +223,25 @@
                         <span class="card-title-icon">💳</span>
                         <h3>3. Método de Pago</h3>
                     </div>
-                    <span class="checkout-badge-pill">100% Protegido</span>
+                    <span class="checkout-badge-pill">Sin cobros reales</span>
+                </div>
+
+                <div class="checkout-simulation-notice" role="note">
+                    <strong>El pago no está conectado a un banco ni a una billetera; no se mueve dinero.</strong>
+                    No ingreses datos reales de tarjetas, documentos o billeteras. La confirmación y el comprobante son ficticios.
                 </div>
 
                 <!-- Tabs de Selección de Método -->
                 <div class="payment-tabs">
                     <button type="button" class="payment-tab-btn is-active" data-tab="card">
                         <span class="tab-icon">💳</span>
-                        <span class="tab-title">Tarjeta Débito / Crédito</span>
-                        <span class="tab-sub">Visa, Mastercard, Amex</span>
+                        <span class="tab-title">Tarjeta (flujo simulado)</span>
+                        <span class="tab-sub">Sin cargos</span>
                     </button>
                     <button type="button" class="payment-tab-btn" data-tab="wallet">
                         <span class="tab-icon">📱</span>
                         <span class="tab-title">Billetera Digital</span>
-                        <span class="tab-sub">Yape o Plin QR</span>
+                        <span class="tab-sub">Sin transferencias</span>
                     </button>
                     <button type="button" class="payment-tab-btn" data-tab="whatsapp">
                         <span class="tab-icon">💬</span>
@@ -273,30 +278,34 @@
                         <div class="form-group full-span">
                             <label class="form-label" for="inputCardNumber">Número de Tarjeta <span
                                     class="required-dot">*</span></label>
-                            <input type="text" id="inputCardNumber" class="form-input" placeholder="4557 0000 0000 0000"
-                                maxlength="19" autocomplete="cc-number">
+                            <input type="text" id="inputCardNumber" class="form-input" placeholder="4242 4242 4242 4242"
+                                maxlength="19" autocomplete="off" inputmode="numeric">
                         </div>
 
                         <div class="form-group full-span">
                             <label class="form-label" for="inputCardName">Nombre del Titular (como aparece en la
                                 tarjeta) <span class="required-dot">*</span></label>
                             <input type="text" id="inputCardName" class="form-input" placeholder="Ej. CARLOS MENDOZA"
-                                autocomplete="cc-name">
+                                autocomplete="off">
                         </div>
 
                         <div class="form-group">
                             <label class="form-label" for="inputCardExp">Fecha de Expiración <span
                                     class="required-dot">*</span></label>
-                            <input type="text" id="inputCardExp" class="form-input" placeholder="MM/AA" maxlength="5"
-                                autocomplete="cc-exp">
+                            <input type="text" id="inputCardExp" class="form-input" placeholder="12/30" maxlength="5"
+                                autocomplete="off" inputmode="numeric">
                         </div>
 
                         <div class="form-group">
                             <label class="form-label" for="inputCardCvv">Código CVV / CVC <span
                                     class="required-dot">*</span></label>
                             <input type="password" id="inputCardCvv" class="form-input" placeholder="123" maxlength="4"
-                                autocomplete="cc-csc">
+                                autocomplete="off" inputmode="numeric">
                         </div>
+
+                        <button type="button" class="btn btn-outline checkout-sample-card-button" id="fillSampleCard">
+                            Rellenar datos ficticios
+                        </button>
 
                         <div class="form-group full-span">
                             <label class="form-label" for="selectInstallments">Cuotas de pago</label>
@@ -309,12 +318,7 @@
                         </div>
                     </div>
 
-                    <div class="accepted-cards-row">
-                        <span class="accepted-card-badge">VISA</span>
-                        <span class="accepted-card-badge">MASTERCARD</span>
-                        <span class="accepted-card-badge">AMERICAN EXPRESS</span>
-                        <span class="accepted-card-badge">DINERS</span>
-                    </div>
+                        <p class="checkout-simulation-note">Los datos introducidos solo se usan para esta animación y no se envían ni guardan.</p>
                 </div>
 
                 <!-- PANEL 2: BILLETERA DIGITAL (YAPE / PLIN) -->
@@ -330,38 +334,31 @@
 
                     <div class="wallet-qr-card">
                         <p style="font-size: 0.9rem; color: var(--color-cream-light);">
-                            Escanea el código QR con tu aplicación móvil de <strong>Yape</strong> o
-                            <strong>Plin</strong>:
+                            El QR es ilustrativo y no inicia una transferencia. No envíes dinero.
                         </p>
 
                         <div class="qr-frame">
                             <div id="walletQrImg">
                                 <!-- QR Dinámico generado por script -->
                             </div>
-                            <span class="qr-amount-tag" id="walletQrAmount">Total a pagar: S/. 0.00</span>
+                            <span class="qr-amount-tag" id="walletQrAmount">Total referencial: S/. 0.00</span>
                         </div>
 
                         <div class="wallet-phone-box">
-                            <span>O transfiere al número:</span>
-                            <span class="phone-val">984 110 884</span>
-                            <button type="button" class="btn-copy-phone" id="btnCopyPhone">Copiar número</button>
+                            <span>Este flujo no recibe transferencias.</span>
                         </div>
 
-                        <p style="font-size: 0.8rem; color: var(--color-cream-muted);">Titular registrado:
-                            <strong>FERREMAX S.A.C.</strong></p>
-
                         <ol class="wallet-steps-list">
-                            <li>1. Abre tu app Yape o Plin en tu smartphone.</li>
-                            <li>2. Escanea el código QR o transfiere el monto total al 984 110 884.</li>
-                            <li>3. Ingresa abajo el <strong>Código de Operación</strong> (6 u 8 dígitos) que aparece en
-                                tu comprobante.</li>
+                            <li>1. Elige Yape o Plin para ver el flujo de pago simulado.</li>
+                            <li>2. No envíes dinero ni introduzcas códigos de operaciones reales.</li>
+                            <li>3. El código ficticio solo habilita la confirmación simulada.</li>
                         </ol>
 
                         <div class="form-group" style="width: 100%; max-width: 360px; margin-top: 10px;">
                             <label class="form-label" for="inputWalletOpCode" style="text-align: left;">
-                                Código de Operación o Aprobación <span class="required-dot">*</span>
+                                Código ficticio <span class="required-dot">*</span>
                             </label>
-                            <input type="text" id="inputWalletOpCode" class="form-input" placeholder="Ej. 849201"
+                            <input type="text" id="inputWalletOpCode" class="form-input" placeholder="000000"
                                 maxlength="10">
                         </div>
                     </div>
@@ -448,7 +445,7 @@
                     <input type="checkbox" id="acceptTerms" checked required>
                     <label for="acceptTerms">
                         He leído y acepto los <a href="#"
-                            onclick="alert('Términos y Condiciones FerreMax: Garantía oficial de productos, devoluciones dentro de 7 días con boleta/factura y compras 100% seguras.'); return false;">Términos
+                            onclick="alert('El pago no está conectado a un proveedor: no se realizan cobros ni se emiten comprobantes tributarios.'); return false;">Términos
                             y Condiciones</a> y la <a href="#"
                             onclick="alert('Política de Protección de Datos Personales conforme a la Ley N° 29733.'); return false;">Política
                             de Privacidad</a>.
@@ -457,7 +454,7 @@
 
                 <!-- Botón de Pago Principal -->
                 <button type="button" class="btn-pay-now" id="btnProcessPayment">
-                    <span>Pagar S/. <span id="payBtnAmount">0.00</span></span>
+                    <span>Simular compra (sin cobro) · S/. <span id="payBtnAmount">0.00</span></span>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                         <path
                             d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" />
@@ -467,12 +464,12 @@
                 <!-- Sellos de Confianza y Garantía -->
                 <div class="summary-trust-badges">
                     <div class="trust-item">
-                        <span class="trust-icon">🔒</span>
-                        <span>Transacción segura y cifrada</span>
+                        <span class="trust-icon">🧪</span>
+                        <span>Pago simulado; no se mueve dinero</span>
                     </div>
                     <div class="trust-item">
                         <span class="trust-icon">📦</span>
-                        <span>Despacho garantizado 24h</span>
+                        <span>Entrega referencial 24 a 48 h</span>
                     </div>
                     <div class="trust-item">
                         <span class="trust-icon">🛡️</span>
@@ -480,7 +477,7 @@
                     </div>
                     <div class="trust-item">
                         <span class="trust-icon">📑</span>
-                        <span>Comprobante válido SUNAT</span>
+                        <span>No se genera comprobante tributario</span>
                     </div>
                 </div>
 
@@ -488,16 +485,16 @@
         </aside>
 
     </main>
+    <p class="checkout-cart-feedback" id="checkoutCartFeedback" role="status" hidden></p>
 
     <!-- ==========================================================================
-         MODAL DE PROCESAMIENTO / SIMULACIÓN 3D SECURE
+         MODAL DE PROCESAMIENTO DE DEMOSTRACIÓN
          ========================================================================== -->
     <div class="payment-processing-modal" id="processingModal">
         <div class="processing-box">
             <div class="spinner-circle"></div>
-            <h3 class="processing-title">Procesando Pago Seguro</h3>
-            <p class="processing-subtitle">Por favor no cierres ni recargues esta pestaña mientras nos comunicamos con
-                la pasarela bancaria.</p>
+            <h3 class="processing-title">Simulando la compra</h3>
+            <p class="processing-subtitle">No hay conexión con bancos ni se realizará ningún cargo.</p>
             <div class="processing-steps-log" id="processingStepLog">
                 <!-- Log interactivo -->
             </div>
@@ -505,15 +502,14 @@
     </div>
 
     <!-- ==========================================================================
-         OVERLAY / VOUCHER DE COMPRA EXITOSA (COMPROBANTE OFICIAL)
+         OVERLAY / VOUCHER DE COMPRA SIMULADA
          ========================================================================== -->
     <div class="success-voucher-overlay" id="voucherOverlay">
         <div class="voucher-card">
             <div class="voucher-header">
                 <div class="voucher-success-icon">✓</div>
-                <h2>¡Pago Aprobado con Éxito!</h2>
-                <p style="color: #64748B; font-size: 0.88rem;">Tu orden ha sido procesada y registrada en el sistema de
-                    FerreMax.</p>
+                <h2>¡Flujo de compra completado!</h2>
+                <p style="color: #64748B; font-size: 0.88rem;">No se realizó ningún pago. Este documento no es un comprobante tributario.</p>
                 <div class="voucher-order-badge">Código de Orden: <span id="vOrderId">#FMX-2026-0000</span></div>
             </div>
 
@@ -539,18 +535,18 @@
                     <span class="v-value" id="vMethod">-</span>
                 </div>
                 <div class="voucher-row">
-                    <span class="v-label">Código de Autorización:</span>
-                    <span class="v-value" id="vAuthCode">AUT-948210</span>
+                    <span class="v-label">Código de referencia:</span>
+                    <span class="v-value" id="vAuthCode">REF-948210</span>
                 </div>
                 <div class="voucher-row total-row">
-                    <span class="v-label">Total Pagado:</span>
+                    <span class="v-label">Total referencial:</span>
                     <span class="v-value" id="vTotal">S/. 0.00</span>
                 </div>
             </div>
 
             <div class="voucher-actions">
                 <button type="button" class="btn-wa-voucher" id="btnSendVoucherWhatsApp">
-                    <span>Enviar Comprobante por WhatsApp</span>
+                    <span>Compartir resumen de compra por WhatsApp</span>
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
                         <path
                             d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.312.045-.694.076-2.029-.475-1.708-.704-2.813-2.457-2.899-2.572-.084-.116-.693-.924-.693-1.762 0-.838.438-1.25.594-1.423.156-.172.342-.216.456-.216.114 0 .228.001.328.006.105.006.246-.04.384.292.144.348.492 1.2.535 1.288.043.088.072.19.014.306-.058.116-.087.189-.173.29-.087.102-.183.228-.261.306-.088.087-.179.182-.077.357.102.174.453.748.972 1.21.669.596 1.233.781 1.408.868.174.088.276.073.379-.044.102-.116.438-.51.554-.685.116-.175.233-.146.39-.088.157.058.995.469 1.167.555.172.086.286.13.329.202.043.073.043.42-.101.825zM12 2C6.477 2 2 6.477 2 12c0 1.89.525 3.66 1.438 5.168L2 22l4.98-1.396C8.423 21.499 10.155 22 12 22c5.523 0 10-4.477 10-10S17.523 2 12 2z" />
@@ -564,6 +560,7 @@
                     </svg>
                 </button>
                 <a href="index.html" class="btn-return-store">← Volver a la Tienda FerreMax</a>
+                <a href="Devoluciones.html" class="btn-return-store">Solicitar devolución</a>
             </div>
         </div>
     </div>

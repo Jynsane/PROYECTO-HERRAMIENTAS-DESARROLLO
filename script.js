@@ -59,6 +59,14 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
+  document.querySelectorAll('.dropdown-link').forEach(link => {
+    link.addEventListener('click', () => {
+      if (navMenu && navMenu.classList.contains('is-open')) {
+        closeMobileMenu();
+      }
+    });
+  });
+
   // Cerrar con Escape
   window.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
@@ -170,6 +178,39 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================================================
   // 4. DATOS MAESTROS DE PRODUCTOS
   // ==========================================================================
+  const additionalProducts = [
+    { id: 13, name: "Taladro inalámbrico 20 V", category: "herramientas", price: 249.90, desc: "Taladro recargable de dos velocidades para perforar y atornillar en proyectos domésticos.", tags: ["inalámbrico", "taladro", "batería"], img: "https://images.unsplash.com/photo-1572981779307-38b8cabb2407?auto=format&fit=crop&w=600&q=80" },
+    { id: 14, name: "Sierra caladora 500 W", category: "herramientas", price: 139.90, desc: "Sierra compacta para cortes rectos y curvos en madera y paneles.", tags: ["sierra", "corte", "madera"], img: "https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=600&q=80" },
+    { id: 15, name: "Amoladora angular 4 1/2 pulgadas", category: "herramientas", price: 179.90, desc: "Amoladora eléctrica para cortar, desbastar y pulir con discos compatibles.", tags: ["amoladora", "corte", "metal"], img: "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?auto=format&fit=crop&w=600&q=80" },
+    { id: 16, name: "Set de alicates aislados (3 piezas)", category: "herramientas", price: 64.90, desc: "Juego de alicates universal, de corte y punta larga con mangos aislantes.", tags: ["alicates", "aislados", "electricidad"], img: "https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=600&q=80" },
+    { id: 17, name: "Llave francesa ajustable 12 pulgadas", category: "herramientas", price: 42.90, desc: "Llave ajustable de apertura amplia para instalaciones y reparaciones.", tags: ["llave", "ajustable", "mecánica"], img: "https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=600&q=80" },
+    { id: 18, name: "Serrucho carpintero 20 pulgadas", category: "herramientas", price: 34.90, desc: "Serrucho manual de hoja templada para cortes en madera.", tags: ["serrucho", "carpintería", "madera"], img: "https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=600&q=80" },
+    { id: 19, name: "Cincel para concreto 12 pulgadas", category: "herramientas", price: 24.90, desc: "Cincel de acero endurecido para trabajos de albañilería y demolición ligera.", tags: ["cincel", "albañilería", "concreto"], img: "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?auto=format&fit=crop&w=600&q=80" },
+    { id: 20, name: "Pistola de silicona 100 W", category: "herramientas", price: 29.90, desc: "Pistola térmica para aplicar barras adhesivas en trabajos de reparación y manualidades.", tags: ["pistola", "adhesivo", "reparación"], img: "https://images.unsplash.com/photo-1572981779307-38b8cabb2407?auto=format&fit=crop&w=600&q=80" },
+    { id: 21, name: "Nivel láser autonivelante", category: "herramientas", price: 119.90, desc: "Proyecta líneas de referencia para alinear instalaciones, muebles y revestimientos.", tags: ["nivel", "láser", "medición"], img: "https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=600&q=80" },
+    { id: 22, name: "Prensa tipo C de 4 pulgadas", category: "herramientas", price: 27.90, desc: "Prensa metálica para sujetar piezas durante el armado, pegado o perforado.", tags: ["prensa", "sujeción", "taller"], img: "https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=600&q=80" },
+    { id: 23, name: "Juego de brocas para metal (13 piezas)", category: "herramientas", price: 39.90, desc: "Brocas de acero de alta velocidad en medidas variadas para perforar metal.", tags: ["brocas", "metal", "perforación"], img: "https://images.unsplash.com/photo-1572981779307-38b8cabb2407?auto=format&fit=crop&w=600&q=80" },
+    { id: 24, name: "Disco diamantado para concreto 7 pulgadas", category: "herramientas", price: 32.90, desc: "Disco de corte para concreto y materiales de construcción compatible con amoladoras.", tags: ["disco", "diamantado", "concreto"], img: "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?auto=format&fit=crop&w=600&q=80" },
+    { id: 25, name: "Rodillo para pintar de 9 pulgadas", category: "pintura", price: 16.90, desc: "Rodillo de fibra para aplicar pintura de manera uniforme en paredes y techos.", tags: ["rodillo", "pintura", "paredes"], img: "https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=600&q=80" },
+    { id: 26, name: "Brocha angular de 2 pulgadas", category: "pintura", price: 9.90, desc: "Brocha de corte angular para bordes, esquinas y acabados precisos.", tags: ["brocha", "pintura", "acabado"], img: "https://images.unsplash.com/photo-1572981779307-38b8cabb2407?auto=format&fit=crop&w=600&q=80" },
+    { id: 27, name: "Pintura esmalte sintético azul (1 galón)", category: "pintura", price: 89.90, desc: "Esmalte de acabado brillante para proteger superficies de metal y madera.", tags: ["esmalte", "azul", "acabado"], img: "https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=600&q=80" },
+    { id: 28, name: "Bandeja para pintura con rejilla", category: "pintura", price: 12.90, desc: "Bandeja reutilizable para cargar y distribuir pintura en rodillos.", tags: ["bandeja", "pintura", "rodillo"], img: "https://images.unsplash.com/photo-1572981779307-38b8cabb2407?auto=format&fit=crop&w=600&q=80" },
+    { id: 29, name: "Espátula flexible de acero 4 pulgadas", category: "pintura", price: 11.90, desc: "Espátula para aplicar masilla, resanar y preparar superficies antes de pintar.", tags: ["espátula", "masilla", "resane"], img: "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?auto=format&fit=crop&w=600&q=80" },
+    { id: 30, name: "Lija para madera grano 120 (paquete)", category: "pintura", price: 8.50, desc: "Hojas abrasivas para alisar madera y preparar superficies para el acabado.", tags: ["lija", "madera", "abrasivo"], img: "https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=600&q=80" },
+    { id: 31, name: "Cinta masking para pintura 1 pulgada", category: "pintura", price: 7.90, desc: "Cinta de enmascarar para proteger bordes y conseguir líneas limpias al pintar.", tags: ["cinta", "enmascarar", "pintura"], img: "https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=600&q=80" },
+    { id: 32, name: "Sellador acrílico para paredes (1 galón)", category: "pintura", price: 44.90, desc: "Sellador para uniformizar la absorción y mejorar la adherencia de la pintura.", tags: ["sellador", "acrílico", "paredes"], img: "https://images.unsplash.com/photo-1572981779307-38b8cabb2407?auto=format&fit=crop&w=600&q=80" },
+    { id: 33, name: "Cable mellizo calibre 14 (10 m)", category: "electricidad", price: 27.90, desc: "Cable flexible para conexiones eléctricas de uso doméstico.", tags: ["cable", "eléctrico", "instalación"], img: "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?auto=format&fit=crop&w=600&q=80" },
+    { id: 34, name: "Interruptor doble para empotrar", category: "electricidad", price: 14.90, desc: "Interruptor de pared para controlar dos circuitos de iluminación.", tags: ["interruptor", "empotrar", "iluminación"], img: "https://images.unsplash.com/photo-1572981779307-38b8cabb2407?auto=format&fit=crop&w=600&q=80" },
+    { id: 35, name: "Tomacorriente doble con puesta a tierra", category: "electricidad", price: 18.90, desc: "Tomacorriente empotrable con conexión a tierra para instalaciones residenciales.", tags: ["tomacorriente", "tierra", "instalación"], img: "https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=600&q=80" },
+    { id: 36, name: "Tubo PVC de agua 1/2 pulgada (3 m)", category: "plomeria", price: 12.50, desc: "Tubo de PVC para instalaciones de agua fría y reparaciones domésticas.", tags: ["PVC", "agua", "tubería"], img: "https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=600&q=80" },
+    { id: 37, name: "Cinta teflón para roscas (12 mm)", category: "plomeria", price: 2.90, desc: "Cinta selladora para ayudar a evitar fugas en conexiones roscadas.", tags: ["teflón", "sellado", "conexiones"], img: "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?auto=format&fit=crop&w=600&q=80" },
+    { id: 38, name: "Llave de paso de bronce 1/2 pulgada", category: "plomeria", price: 22.90, desc: "Válvula de cierre manual para controlar el suministro en instalaciones de agua.", tags: ["llave de paso", "bronce", "válvula"], img: "https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=600&q=80" },
+    { id: 39, name: "Lentes de seguridad transparentes", category: "seguridad", price: 13.90, desc: "Lentes livianos para proteger los ojos del polvo y partículas durante el trabajo.", tags: ["lentes", "protección", "ojos"], img: "https://images.unsplash.com/photo-1572981779307-38b8cabb2407?auto=format&fit=crop&w=600&q=80" },
+    { id: 40, name: "Casco de seguridad ajustable", category: "seguridad", price: 34.90, desc: "Casco con suspensión ajustable para protección en obra y trabajos de mantenimiento.", tags: ["casco", "protección", "obra"], img: "https://images.unsplash.com/photo-1530124566582-a618bc2615dc?auto=format&fit=crop&w=600&q=80" },
+    { id: 41, name: "Mascarilla respirador con filtros", category: "seguridad", price: 49.90, desc: "Respirador reutilizable con filtros reemplazables para trabajos con polvo y pintura.", tags: ["respirador", "filtros", "protección"], img: "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?auto=format&fit=crop&w=600&q=80" },
+    { id: 42, name: "Chaleco reflectante de seguridad", category: "seguridad", price: 22.90, desc: "Chaleco de alta visibilidad para obras, almacenes y actividades nocturnas.", tags: ["chaleco", "reflectante", "visibilidad"], img: "https://images.unsplash.com/photo-1504148455328-c376907d081c?auto=format&fit=crop&w=600&q=80" }
+  ];
+
   const defaultCatalog = [
     {
       id: 1,
@@ -266,7 +307,8 @@ document.addEventListener('DOMContentLoaded', () => {
       price: 4.90,
       desc: "Cinta aislante flexible para trabajos eléctricos y reparaciones generales.",
       img: "https://images.unsplash.com/photo-1586864387967-d02ef85d93e8?auto=format&fit=crop&w=600&q=80"
-    }
+    },
+    ...additionalProducts
   ];
 
   const defaultUpcoming = [
@@ -337,25 +379,83 @@ document.addEventListener('DOMContentLoaded', () => {
   ];
 
   // Persistencia y actualización inteligente del catálogo
+  const DEFAULT_CATEGORIES = [
+    { id: "herramientas", label: "Herramientas" },
+    { id: "construccion", label: "Construcción" },
+    { id: "electricidad", label: "Electricidad" },
+    { id: "plomeria", label: "Plomería" },
+    { id: "pintura", label: "Pintura" },
+    { id: "seguridad", label: "Seguridad" }
+  ];
+
   function getCatalogProducts() {
     const raw = localStorage.getItem("ferremax_catalog_v1");
     if (!raw) {
       localStorage.setItem("ferremax_catalog_v1", JSON.stringify(defaultCatalog));
+      localStorage.setItem("ferremax_catalog_seed_v2", "true");
       return defaultCatalog;
     }
     try {
-      return JSON.parse(raw);
+      const savedProducts = JSON.parse(raw);
+      if (!Array.isArray(savedProducts)) throw new Error("El catálogo guardado no es una lista.");
+      if (localStorage.getItem("ferremax_catalog_seed_v2") !== "true") {
+        const mergedProducts = savedProducts.slice();
+        let nextId = mergedProducts.reduce((max, product) => Math.max(max, Number(product.id) || 0), 0) + 1;
+        additionalProducts.forEach(product => {
+          if (mergedProducts.some(saved => saved.name === product.name)) return;
+          const idInUse = mergedProducts.some(saved => String(saved.id) === String(product.id));
+          mergedProducts.push(idInUse ? { ...product, id: nextId++ } : product);
+        });
+        localStorage.setItem("ferremax_catalog_v1", JSON.stringify(mergedProducts));
+        localStorage.setItem("ferremax_catalog_seed_v2", "true");
+        return mergedProducts;
+      }
+      return savedProducts;
     } catch {
-      return defaultCatalog;
+      return JSON.parse(JSON.stringify(defaultCatalog));
     }
+  }
+
+  function getCatalogCategories() {
+    try {
+      const raw = localStorage.getItem("ferremax_categories_v1");
+      const saved = raw ? JSON.parse(raw) : [];
+      return DEFAULT_CATEGORIES.concat(Array.isArray(saved) ? saved : []);
+    } catch {
+      return DEFAULT_CATEGORIES.slice();
+    }
+  }
+
+  function addCatalogCategory(label) {
+    const cleanLabel = String(label || "").trim();
+    if (!cleanLabel) throw new TypeError("El nombre de la categoría es obligatorio.");
+    const categories = getCatalogCategories();
+    if (categories.some(category => category.label.toLocaleLowerCase() === cleanLabel.toLocaleLowerCase())) {
+      throw new Error("Ya existe una categoría con ese nombre.");
+    }
+    const id = cleanLabel.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+    if (!id || categories.some(category => category.id === id)) {
+      throw new Error("El nombre no genera una categoría válida.");
+    }
+    const customCategories = categories.filter(category =>
+      !DEFAULT_CATEGORIES.some(defaultCategory => defaultCategory.id === category.id)
+    );
+    customCategories.push({ id, label: cleanLabel });
+    localStorage.setItem("ferremax_categories_v1", JSON.stringify(customCategories));
+    return { id, label: cleanLabel };
   }
 
   // Acceso compartido al catálogo para el panel de administración (admin.js)
   window.FerreMaxCatalog = {
     KEY: "ferremax_catalog_v1",
     get: getCatalogProducts,
+    getCategories: getCatalogCategories,
+    addCategory: addCatalogCategory,
     reset() {
       localStorage.setItem("ferremax_catalog_v1", JSON.stringify(defaultCatalog));
+      localStorage.setItem("ferremax_catalog_seed_v2", "true");
+      localStorage.removeItem("ferremax_categories_v1");
     }
   };
 
@@ -427,18 +527,30 @@ document.addEventListener('DOMContentLoaded', () => {
     const cart = getCart();
     const item = cart.find(c => c.id === id);
     if (!item) return;
-    item.quantity += delta;
-    if (item.quantity <= 0) {
-      const idx = cart.indexOf(item);
-      cart.splice(idx, 1);
+    if (item.quantity + delta <= 0) {
+      removeFromCart(id);
+      return;
     }
+    item.quantity += delta;
     saveCart(cart);
   }
 
   function removeFromCart(id) {
-    let cart = getCart();
-    cart = cart.filter(c => c.id !== id);
-    saveCart(cart);
+    const cart = getCart();
+    const item = cart.find(product => product.id === id);
+    if (!item || !confirm(`¿Seguro que quieres retirar "${item.name}" del carrito?\n😢`)) return;
+    saveCart(cart.filter(product => product.id !== id));
+    let feedback = document.querySelector(".cart-removal-feedback");
+    if (!feedback) {
+      feedback = document.createElement("div");
+      feedback.className = "cart-removal-feedback";
+      feedback.setAttribute("role", "status");
+      document.body.appendChild(feedback);
+    }
+    feedback.textContent = `😢 Se retiró "${item.name}" del carrito.`;
+    feedback.classList.add("is-visible");
+    clearTimeout(feedback.hideTimer);
+    feedback.hideTimer = window.setTimeout(() => feedback.classList.remove("is-visible"), 3200);
   }
 
   function renderCartUI() {
@@ -471,9 +583,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
     cartItemsList.innerHTML = cart.map(item => `
       <div class="cart-item-row">
-        <img src="${item.img}" alt="${item.name}" class="cart-item-img">
+        <img src="${escapeHTML(item.img)}" alt="${escapeHTML(item.name)}" class="cart-item-img">
         <div class="cart-item-info">
-          <h4 class="cart-item-name" title="${item.name}">${item.name}</h4>
+          <h4 class="cart-item-name" title="${escapeHTML(item.name)}">${escapeHTML(item.name)}</h4>
           <div class="cart-item-price">S/. ${(item.price * item.quantity).toFixed(2)}</div>
           <div class="cart-item-controls">
             <button class="cart-qty-btn btn-qty-minus" data-id="${item.id}" aria-label="Disminuir">-</button>
@@ -557,21 +669,55 @@ document.addEventListener('DOMContentLoaded', () => {
   const catalogGrid = document.getElementById("catalogProductGrid");
   const searchInput = document.getElementById("catalogSearchInput");
   const btnClearSearch = document.getElementById("btnClearSearch");
-  const filterChips = document.querySelectorAll(".filter-chip");
+  const categoryFiltersContainer = document.getElementById("categoryFilters");
 
   let activeCategory = "todos";
   let searchQuery = "";
 
+  function escapeHTML(value) {
+    return String(value).replace(/[&<>"']/g, character => ({
+      "&": "&amp;",
+      "<": "&lt;",
+      ">": "&gt;",
+      '"': "&quot;",
+      "'": "&#39;"
+    }[character]));
+  }
+
+  function getProductReviews() {
+    try {
+      const saved = JSON.parse(localStorage.getItem("ferremax_reviews_v1") || "[]");
+      return Array.isArray(saved) ? saved : [];
+    } catch {
+      return [];
+    }
+  }
+
+  function renderCategoryFilters() {
+    if (!categoryFiltersContainer) return;
+    const categories = [{ id: "todos", label: "Todos" }].concat(
+      window.FerreMaxCatalog.getCategories()
+    );
+    categoryFiltersContainer.innerHTML = categories.map(category => `
+      <button class="filter-chip ${category.id === activeCategory ? "active" : ""}"
+        data-category="${escapeHTML(category.id)}" role="tab" aria-selected="${category.id === activeCategory}">
+        ${escapeHTML(category.label)}
+      </button>
+    `).join("");
+  }
+
   function renderCatalogFiltered() {
     if (!catalogGrid) return;
     const allProducts = getCatalogProducts();
+    const reviews = getProductReviews();
 
     const filtered = allProducts.filter(prod => {
       const matchCategory = activeCategory === "todos" || prod.category === activeCategory;
       const term = searchQuery.toLowerCase().trim();
       const matchSearch = !term ||
-        prod.name.toLowerCase().includes(term) ||
-        prod.desc.toLowerCase().includes(term);
+        String(prod.name).toLowerCase().includes(term) ||
+        String(prod.desc || "").toLowerCase().includes(term) ||
+        (Array.isArray(prod.tags) && prod.tags.some(tag => String(tag).toLowerCase().includes(term)));
 
       return matchCategory && matchSearch;
     });
@@ -587,25 +733,48 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    catalogGrid.innerHTML = filtered.map(prod => `
+    const categoryLabels = new Map(
+      window.FerreMaxCatalog.getCategories().map(category => [category.id, category.label])
+    );
+    catalogGrid.innerHTML = filtered.map(prod => {
+      const rating = window.FerreMaxRatings
+        ? window.FerreMaxRatings.summarizeProductRatings(reviews, prod.id)
+        : { average: 0, count: 0, badge: "" };
+      const ratingSummary = rating.count
+        ? `<div class="product-rating" aria-label="${rating.average.toFixed(1)} de 5 estrellas según ${rating.count} reseñas">
+            <span class="product-rating-stars">${window.FerreMaxRatings.formatRatingStars(rating.average)}</span>
+            <span>⭐ ${rating.average.toFixed(1)}/5 · ${rating.count} ${rating.count === 1 ? "reseña" : "reseñas"}</span>
+          </div>`
+        : '<div class="product-rating product-rating-empty">Aún sin reseñas</div>';
+      const tags = Array.isArray(prod.tags)
+        ? prod.tags.map(tag => `<span class="product-tag">${escapeHTML(tag)}</span>`).join("")
+        : "";
+      const badge = rating.badge
+        ? `<span class="product-popularity-badge ${rating.badge === "Destacado" ? "is-featured" : ""}">${rating.badge === "Destacado" ? "✨" : "🔥"} ${rating.badge}</span>`
+        : "";
+      return `
       <article class="feature-card product-card">
         <div class="product-image-container">
-          <img src="${prod.img || fallbackImg}" alt="${prod.name}" class="product-img" loading="lazy">
+          ${badge}
+          <img src="${escapeHTML(prod.img || fallbackImg)}" alt="${escapeHTML(prod.name)}" class="product-img" loading="lazy">
         </div>
-        <h3>${prod.name}</h3>
-        <p>${prod.desc}</p>
+        <h3>${escapeHTML(prod.name)}</h3>
+        <p>${escapeHTML(prod.desc || "")}</p>
+        <div class="product-category-label">${escapeHTML(categoryLabels.get(prod.category) || prod.category || "")}</div>
+        ${ratingSummary}
+        ${tags ? `<div class="product-tags">${tags}</div>` : ""}
         <div class="product-footer">
           <span class="product-price">S/. ${parseFloat(prod.price).toFixed(2)}</span>
           <div class="product-action-btns">
-            <button class="btn-add-cart" data-id="${prod.id}" title="Añadir a la canasta">🛒 Agregar</button>
+            <button class="btn-add-cart" data-id="${escapeHTML(prod.id)}" title="Añadir a la canasta">🛒 Agregar</button>
             <a href="https://wa.me/${WHATSAPP_PHONE}?text=Hola%20FerreMax!%20Quiero%20consultar%20por:%20${encodeURIComponent(prod.name)}"
               target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="padding:6px 14px; font-size:0.85rem;">
               Pedir Directo
             </a>
           </div>
         </div>
-      </article>
-    `).join("");
+      </article>`;
+    }).join("");
 
     // Conectar botones de "Agregar al Carrito"
     catalogGrid.querySelectorAll(".btn-add-cart").forEach(btn => {
@@ -618,16 +787,31 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   if (catalogGrid) {
+    renderCategoryFilters();
     renderCatalogFiltered();
 
     // Filtros de categoría
-    filterChips.forEach(chip => {
-      chip.addEventListener("click", () => {
-        filterChips.forEach(c => c.classList.remove("active"));
-        chip.classList.add("active");
+    if (categoryFiltersContainer) {
+      categoryFiltersContainer.addEventListener("click", event => {
+        const chip = event.target.closest(".filter-chip");
+        if (!chip) return;
         activeCategory = chip.getAttribute("data-category") || "todos";
+        renderCategoryFilters();
         renderCatalogFiltered();
       });
+    }
+
+    window.addEventListener("storage", event => {
+      if (event.key === "ferremax_reviews_v1" || event.key === "ferremax_catalog_v1" ||
+        event.key === "ferremax_categories_v1") {
+        renderCategoryFilters();
+        renderCatalogFiltered();
+      }
+    });
+    window.addEventListener("ferremax:reviews-updated", renderCatalogFiltered);
+    window.addEventListener("ferremax:catalog-updated", () => {
+      renderCategoryFilters();
+      renderCatalogFiltered();
     });
 
     // Búsqueda en vivo
