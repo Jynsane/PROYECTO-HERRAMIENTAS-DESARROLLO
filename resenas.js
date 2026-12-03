@@ -19,12 +19,54 @@
       }
 
       const reviews = list();
+      const duplicate = reviews.some(existing => {
+        if (!existing || String(existing.productId) !== String(review.productId)) return false;
+        if (review.authorEmail && existing.authorEmail) {
+          return String(existing.authorEmail).toLowerCase() === String(review.authorEmail).toLowerCase();
+        }
+        return existing.author === review.author;
+      });
+      if (duplicate) throw new Error('Ya publicaste una reseña para este producto con esta cuenta.');
       reviews.unshift(review);
       storage.setItem(REVIEWS_KEY, JSON.stringify(reviews));
       return reviews;
     }
 
-    return { list, add };
+    function remove(id) {
+      if (id === null || id === undefined || String(id).trim() === '') {
+        throw new TypeError('La reseña seleccionada no tiene un identificador válido.');
+      }
+      const reviews = list();
+      const remaining = reviews.filter(review => String(review.id) !== String(id));
+      if (remaining.length === reviews.length) return false;
+      storage.setItem(REVIEWS_KEY, JSON.stringify(remaining));
+      return true;
+    }
+
+    function reply(id, response) {
+      if (id === null || id === undefined || String(id).trim() === '') {
+        throw new TypeError('La reseña seleccionada no tiene un identificador válido.');
+      }
+      if (!response || typeof response.message !== 'string' || !response.message.trim() ||
+        typeof response.author !== 'string' || !response.author.trim() ||
+        typeof response.createdAt !== 'string') {
+        throw new TypeError('Escribe una respuesta para la reseña.');
+      }
+
+      const reviews = list();
+      const review = reviews.find(item => String(item.id) === String(id));
+      if (!review) throw new Error('No se encontró la reseña seleccionada.');
+      review.reply = {
+        author: response.author.trim(),
+        authorEmail: String(response.authorEmail || ''),
+        message: response.message.trim(),
+        createdAt: response.createdAt
+      };
+      storage.setItem(REVIEWS_KEY, JSON.stringify(reviews));
+      return review;
+    }
+
+    return { list, add, remove, reply };
   }
 
   function escapeHTML(value) {
@@ -42,6 +84,8 @@
     return;
   }
 
+  root.FerreReviewsStore = createReviewStore(root.localStorage);
+
   document.addEventListener('DOMContentLoaded', () => {
     const auth = root.FerreAuth;
     const catalog = root.FerreMaxCatalog;
@@ -51,6 +95,8 @@
     const productField = document.getElementById('reviewProduct');
     const messageField = document.getElementById('reviewMessage');
     const characterCount = document.getElementById('reviewCharacterCount');
+    const ratingField = document.getElementById('reviewRating');
+    const ratingValue = document.getElementById('reviewRatingValue');
     const imageField = document.getElementById('reviewImage');
     const imagePreview = document.getElementById('reviewImagePreview');
     const imagePreviewImg = document.getElementById('reviewImagePreviewImg');
@@ -58,13 +104,15 @@
     const alertBox = document.getElementById('reviewAlert');
     const reviewList = document.getElementById('reviewList');
     const reviewCount = document.getElementById('reviewCount');
-    const store = createReviewStore(root.localStorage);
+    if (!form || !reviewList || !reviewCount) return;
+    const store = root.FerreReviewsStore;
     const session = auth && auth.getSession();
     const allowedImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
     const maxImageBytes = 5 * 1024 * 1024;
     const maxImageDimension = 1000;
     const maxStoredImageLength = 500000;
     let selectedImage = null;
+    let selectedRating = null;
 
     if (session) {
       formSection.hidden = false;
@@ -109,17 +157,27 @@
           ? `<img class="review-card-image" src="${escapeHTML(review.image)}" alt="Imagen adjunta a la reseña de ${escapeHTML(review.productName)}" loading="lazy">`
           : '';
         const message = escapeHTML(review.message).replace(/\r?\n/g, '<br>');
+        const rating = Number(review.rating);
+        const ratingLabel = review.rating !== null && review.rating !== '' &&
+          Number.isFinite(rating) && rating >= 0 && rating <= 5
+          ? `<span class="review-card-rating" aria-label="${rating} de 5 estrellas">${'⭐'.repeat(rating)} ${rating}/5</span>`
+          : '<span class="review-card-rating">Sin calificación</span>';
+        const reply = review.reply && typeof review.reply.message === 'string'
+          ? `<div class="review-admin-reply"><strong>Respuesta de ${escapeHTML(review.reply.author || 'FerreMax')}</strong><p>${escapeHTML(review.reply.message).replace(/\r?\n/g, '<br>')}</p></div>`
+          : '';
         return `
           <article class="review-card">
             <div class="review-card-heading">
               <div>
                 <strong>${escapeHTML(review.author || 'Cliente FerreMax')}</strong>
                 <span class="review-product-tag">${escapeHTML(review.productName || 'Producto')}</span>
+                ${ratingLabel}
               </div>
               <time datetime="${escapeHTML(review.createdAt || '')}">${escapeHTML(formatDate(review.createdAt))}</time>
             </div>
             <p class="review-card-message">${message}</p>
             ${image}
+            ${reply}
           </article>`;
       }).join('');
     }
@@ -190,6 +248,20 @@
       characterCount.textContent = String(messageField.value.length);
     });
 
+    ratingField.addEventListener('click', event => {
+      const button = event.target.closest('[data-rating]');
+      if (!button) return;
+      selectedRating = Number(button.dataset.rating);
+      ratingField.querySelectorAll('[data-rating]').forEach(option => {
+        const value = Number(option.dataset.rating);
+        const selected = value === selectedRating;
+        option.setAttribute('aria-pressed', String(selected));
+        option.classList.toggle('is-selected', selected);
+        if (value > 0) option.classList.toggle('is-filled', value <= selectedRating);
+      });
+      ratingValue.textContent = selectedRating + ' de 5 estrellas';
+    });
+
     imageField.addEventListener('change', async () => {
       const file = imageField.files[0];
       if (!file) return;
@@ -239,13 +311,20 @@
         messageField.focus();
         return;
       }
+      if (selectedRating === null) {
+        showAlert('Selecciona una calificación de 0 a 5 estrellas.', 'error');
+        ratingField.querySelector('button').focus();
+        return;
+      }
 
       const review = {
         id: Date.now() + '-' + Math.random().toString(36).slice(2),
         author: activeSession.name,
+        authorEmail: activeSession.email,
         productId: product.id,
         productName: product.name,
         message,
+        rating: selectedRating,
         image: selectedImage,
         createdAt: new Date().toISOString()
       };
@@ -255,8 +334,16 @@
         renderReviews();
         form.reset();
         characterCount.textContent = '0';
+        selectedRating = null;
+        ratingField.querySelectorAll('[data-rating]').forEach(option => {
+          option.setAttribute('aria-pressed', 'false');
+          option.classList.remove('is-selected');
+          option.classList.remove('is-filled');
+        });
+        ratingValue.textContent = 'Selecciona de 0 a 5 estrellas';
         clearSelectedImage();
         showAlert('Tu reseña se publicó en este navegador.', 'success');
+        root.dispatchEvent(new Event('ferremax:reviews-updated'));
       } catch (error) {
         const quotaExceeded = error && (
           error.name === 'QuotaExceededError' ||
@@ -273,5 +360,8 @@
 
     loadProducts();
     renderReviews();
+    root.addEventListener('storage', event => {
+      if (event.key === REVIEWS_KEY) renderReviews();
+    });
   });
 })(typeof window !== 'undefined' ? window : globalThis);
