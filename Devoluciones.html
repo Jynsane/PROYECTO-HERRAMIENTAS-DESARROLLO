@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Solicitar devolución | FerreMax</title>
+  <meta name="description" content="Envía una solicitud de devolución de un producto FerreMax.">
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@300;400;500;600;700&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body>
+  <header class="main-header scrolled" id="mainHeader">
+    <div class="header-container">
+      <a href="index.html" class="brand-logo" aria-label="FerreMax Inicio">
+        <span class="logo-icon">🔧</span>
+        <span class="logo-text">FerreMax</span>
+        <span class="logo-tagline">FERRETERÍA Y CONSTRUCCIÓN</span>
+      </a>
+      <nav class="nav-menu" id="navMenu" aria-label="Navegación principal">
+        <ul class="nav-list">
+          <li class="nav-item"><a href="index.html" class="nav-link">Inicio</a></li>
+          <li class="nav-item"><a href="index.html#especialidades" class="nav-link">Categorías</a></li>
+          <li class="nav-item dropdown">
+            <a href="Catalogo.html" class="nav-link active dropdown-toggle">
+              Catálogo <span class="dropdown-arrow">▾</span>
+            </a>
+            <ul class="dropdown-menu">
+              <li><a href="Catalogo.html" class="dropdown-link">Ver Todo el Catálogo</a></li>
+              <li><a href="Ofertas_Catalogo.html" class="dropdown-link">Ofertas Especiales</a></li>
+              <li><a href="Proximos_Agregados.html" class="dropdown-link">Próximos Lanzamientos</a></li>
+              <li><a href="Resenas.html" class="dropdown-link active">Reseñas y devoluciones</a></li>
+            </ul>
+          </li>
+          <li class="nav-item"><a href="index.html#nosotros" class="nav-link">Nosotros</a></li>
+          <li class="nav-item"><a href="Contacto.html" class="nav-link">Contacto</a></li>
+        </ul>
+      </nav>
+      <div class="header-actions">
+        <a href="Catalogo.html" class="btn btn-primary">Volver al catálogo</a>
+        <button class="hamburger-btn" id="hamburgerBtn" aria-label="Abrir menú de navegación" aria-expanded="false"
+          aria-controls="navMenu">
+          <span class="bar bar-1"></span><span class="bar bar-2"></span><span class="bar bar-3"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <div class="menu-backdrop" id="menuBackdrop"></div>
+
+  <main class="returns-page">
+    <section class="returns-card">
+      <span class="section-badge">Atención al cliente</span>
+      <h1 class="section-heading">Solicitar una devolución</h1>
+      <p class="section-subheading">Cuéntanos qué producto deseas devolver y cómo podemos contactarte.</p>
+      <div class="auth-alert" id="returnAlert" role="status" hidden></div>
+      <form id="returnForm" class="styled-contact-form">
+        <div class="form-group">
+          <label for="returnObjectId">ID del objeto o producto *</label>
+          <input id="returnObjectId" name="objectId" type="text" maxlength="60" required
+            placeholder="Ej. ID del producto o número de pedido">
+        </div>
+        <div class="form-group">
+          <label for="returnReason">Motivo de devolución *</label>
+          <textarea id="returnReason" name="reason" rows="4" maxlength="500" required
+            placeholder="Describe brevemente el motivo"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="returnUser">Nombre del usuario *</label>
+          <input id="returnUser" name="user" type="text" autocomplete="name" maxlength="100" required>
+        </div>
+        <div class="form-group">
+          <label for="returnPhone">Teléfono de contacto *</label>
+          <input id="returnPhone" name="phone" type="tel" autocomplete="tel" inputmode="tel" maxlength="20" required>
+        </div>
+        <p class="return-storage-note">La solicitud se guarda solo en este navegador y no se envía al equipo de FerreMax.</p>
+        <button class="btn btn-primary btn-large btn-full" type="submit">Enviar solicitud</button>
+      </form>
+    </section>
+  </main>
+
+  <footer class="main-footer">
+    <div class="footer-container">
+      <div class="footer-brand">
+        <div class="footer-logo"><span>🔧</span> FerreMax</div>
+        <p>Herramientas y materiales para construir, reparar y mejorar.</p>
+      </div>
+      <div class="footer-info">
+        <p><strong>Horario:</strong> Lun - Sáb: 9:00 AM - 8:00 PM</p>
+        <p><strong>Consultas:</strong> +51 984 110 884</p>
+      </div>
+      <div class="footer-bottom"><p>&copy; 2026 FerreMax. Todos los derechos reservados.</p></div>
+    </div>
+  </footer>
+
+  <script src="auth.js"></script>
+  <script src="script.js"></script>
+  <script src="devoluciones.js"></script>
+</body>
+
+</html>
