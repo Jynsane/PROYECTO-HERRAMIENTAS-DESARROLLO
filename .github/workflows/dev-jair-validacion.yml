@@ -32,9 +32,10 @@ jobs:
             pasarela.css
             script.js
             pasarela.js
-            dockerfile
+            Dockerfile
             docker-compose.yml
             k8s.yml
+            config.js
           )
 
           errores=0
