@@ -3,7 +3,7 @@
  * Página de Login: inicio de sesión, registro de clientes y redirección según el rol
  */
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   'use strict';
 
   const auth = window.FerreAuth;
@@ -45,6 +45,7 @@ document.addEventListener('DOMContentLoaded', () => {
   tabRegistro.addEventListener('click', () => switchTab(false));
 
   // Si ya hay una sesión activa, no tiene sentido volver a ingresar
+  await auth.ready;
   const session = auth.getSession();
   if (params.get('denegado')) {
     showAlert('Tu cuenta no tiene permisos de administrador. Ingresa con una cuenta autorizada.');
@@ -54,6 +55,7 @@ document.addEventListener('DOMContentLoaded', () => {
     location.replace(getRedirect(session.role));
     return;
   }
+  if (auth.getError?.()) showAlert(auth.getError().message);
 
   // Mostrar / ocultar contraseña
   document.querySelectorAll('.toggle-password').forEach(btn => {
@@ -65,12 +67,15 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Autocompletar cuentas de prueba
   document.querySelectorAll('.admin-access-button').forEach(btn => {
     btn.addEventListener('click', () => {
       switchTab(true);
-      document.getElementById('loginEmail').value = btn.dataset.email;
-      document.getElementById('loginPassword').value = btn.dataset.pass;
+      const demo = auth.demoUsers?.find(user => user.role === btn.dataset.role);
+      if (demo) {
+        document.getElementById('loginEmail').value = demo.email;
+        document.getElementById('loginPassword').value = demo.password;
+      }
+      document.getElementById('loginEmail').focus();
     });
   });
 
@@ -84,7 +89,10 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    const submit = formLogin.querySelector('button[type="submit"]');
+    submit.disabled = true;
     const result = await auth.login(email, password);
+    submit.disabled = false;
     if (!result.ok) {
       showAlert(result.error);
       return;
@@ -102,13 +110,22 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
+    const submit = formRegistro.querySelector('button[type="submit"]');
+    submit.disabled = true;
     const result = await auth.register({
       name: document.getElementById('regNombre').value,
       email: document.getElementById('regEmail').value,
       password
     });
+    submit.disabled = false;
     if (!result.ok) {
       showAlert(result.error);
+      return;
+    }
+    if (result.confirmEmail) {
+      formRegistro.reset();
+      switchTab(true);
+      showAlert('Revisa tu correo para confirmar la cuenta y luego inicia sesión.', 'success');
       return;
     }
     showAlert('¡Cuenta creada! Ya puedes comprar en FerreMax.', 'success');

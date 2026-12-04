@@ -3,8 +3,7 @@
  * Módulo de Autenticación: inicio de sesión, registro y roles (cliente / administrador)
  * Vanilla JavaScript (Sin dependencias externas)
  *
- * Nota: el proyecto no tiene backend, por lo que los usuarios y la sesión se guardan
- * en localStorage. Las contraseñas se almacenan como hash SHA-256, nunca en texto plano.
+ * Usa Supabase Auth al configurar el proyecto y conserva el modo de demostración local.
  */
 
 (function (root) {
@@ -218,7 +217,103 @@
   // ==========================================================================
   // 4. INTEGRACIÓN CON LAS PÁGINAS (solo navegador)
   // ==========================================================================
-  const auth = createAuth(root.localStorage);
+  function createRemoteAuth(data) {
+    let session = null;
+    let bootError = null;
+    function api() { return data.requireClient().auth; }
+
+    async function refresh(user) {
+      session = user ? await data.profiles.get(user.id) : null;
+      return session;
+    }
+
+    const ready = (async () => {
+      try {
+        const { data: stored, error } = await api().getSession();
+        if (error) throw error;
+        if (!stored.session) return;
+        const { data: verified, error: verificationError } = await api().getUser();
+        if (verificationError) {
+          if (verificationError.status === 401 || verificationError.status === 403) {
+            await api().signOut({ scope: 'local' });
+            return;
+          }
+          throw verificationError;
+        }
+        await refresh(verified.user);
+      } catch (error) {
+        bootError = error;
+      }
+    })();
+
+    async function login(email, password) {
+      try {
+        const { data: signed, error } = await api().signInWithPassword({ email: normalizeEmail(email), password });
+        if (error) throw error;
+        const user = await refresh(signed.user);
+        if (!user) throw new Error('La cuenta no tiene un perfil habilitado en FerreMax.');
+        bootError = null;
+        return { ok: true, user };
+      } catch (error) {
+        return { ok: false, error: error.message };
+      }
+    }
+
+    async function register({ name, email, password }) {
+      name = String(name || '').trim();
+      email = normalizeEmail(email);
+      if (name.length < 3 || name.length > 100) return { ok: false, error: 'Ingresa un nombre de 3 a 100 caracteres.' };
+      if (!isValidEmail(email)) return { ok: false, error: 'El correo no es válido.' };
+      if (!isValidPassword(password)) {
+        return { ok: false, error: 'La contraseña debe tener al menos 6 caracteres, letras y números.' };
+      }
+      try {
+        const { data: signed, error } = await api().signUp({
+          email, password, options: { data: { name }, emailRedirectTo: new URL('Login.html', location.href).href }
+        });
+        if (error) throw error;
+        if (!signed.session) return { ok: true, confirmEmail: true };
+        const user = await refresh(signed.user);
+        if (!user) throw new Error('La cuenta no tiene un perfil habilitado en FerreMax.');
+        bootError = null;
+        return { ok: true, user };
+      } catch (error) {
+        return { ok: false, error: error.message };
+      }
+    }
+
+    async function manage(email, action) {
+      try {
+        await data.profiles.manage(email, action);
+        if (session?.email === email) session = await data.profiles.get(session.id);
+        return { ok: true };
+      } catch (error) {
+        return { ok: false, error: error.message };
+      }
+    }
+
+    return {
+      ROLES, ready, login, register,
+      getSession: () => session,
+      getError: () => bootError,
+      isAdmin: () => session?.role === ROLES.ADMIN,
+      listUsers: data.profiles.list,
+      setRole: manage,
+      deleteUser: email => manage(email, 'delete'),
+      async logout() {
+        const { error } = await api().signOut({ scope: 'local' });
+        if (error) throw error;
+        session = null;
+      }
+    };
+  }
+
+  const data = root.FerreData;
+  const auth = data.configured ? createRemoteAuth(data) : createAuth(root.localStorage);
+  if (!data.configured) {
+    auth.ready = auth.ensureSeed().catch(error => console.error(error));
+    auth.demoUsers = DEMO_USERS;
+  }
   root.FerreAuth = auth;
 
   function escapeHTML(text) {
@@ -291,14 +386,18 @@
       container.classList.remove('is-open');
       chip.setAttribute('aria-expanded', 'false');
     });
-    container.querySelector('#userLogoutBtn').addEventListener('click', () => {
-      auth.logout();
-      location.href = 'index.html';
+    container.querySelector('#userLogoutBtn').addEventListener('click', async () => {
+      try {
+        await auth.logout();
+        location.href = 'index.html';
+      } catch (error) {
+        alert('No se pudo cerrar sesión: ' + error.message);
+      }
     });
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
-    auth.ensureSeed();
+  document.addEventListener('DOMContentLoaded', async () => {
+    await auth.ready;
     if (guardPage()) renderHeaderUser();
   });
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -224,6 +224,35 @@
                 <div class="admin-review-list" id="adminReviewList" aria-live="polite"></div>
             </section>
 
+            <section class="admin-panel" id="adminInbox" hidden>
+                <div class="admin-panel-header">
+                    <h2>Solicitudes y simulaciones</h2>
+                    <label for="adminInboxType">Mostrar</label>
+                    <select class="styled-select" id="adminInboxType">
+                        <option value="contacts">Consultas de contacto</option>
+                        <option value="returns">Solicitudes de devolución</option>
+                        <option value="demo_orders">Compras simuladas</option>
+                    </select>
+                </div>
+                <div class="admin-review-list" id="adminInboxRows" aria-live="polite"></div>
+            </section>
+
+            <details class="admin-panel" id="adminMigration" hidden>
+                <summary class="admin-panel-header">Importar datos del navegador</summary>
+                <div class="admin-review-list">
+                    <p>Puedes respaldar los datos de este navegador e importar desde aquí o desde un respaldo JSON.</p>
+                    <div class="admin-review-actions">
+                        <button type="button" class="admin-btn" id="adminBackup">Descargar respaldo local</button>
+                        <div id="adminMigrationImportFields" hidden>
+                            <label for="adminMigrationFile">Respaldo opcional</label>
+                            <input type="file" id="adminMigrationFile" accept=".json,application/json">
+                            <button type="button" class="btn btn-primary" id="adminImport">Importar datos históricos</button>
+                        </div>
+                    </div>
+                    <div id="adminMigrationStatus" role="status" style="white-space: pre-wrap; overflow-wrap: anywhere"></div>
+                </div>
+            </details>
+
             <!-- Gestión de Usuarios -->
             <div class="admin-panel">
                 <div class="admin-panel-header">
@@ -294,6 +323,9 @@
         </div>
     </aside>
 
+    <script src="config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-data.js"></script>
     <script src="auth.js"></script>
     <script src="script.js"></script>
     <script src="resenas.js"></script>
