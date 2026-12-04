@@ -50,7 +50,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Construir imagen de la ferreteria
-        run: docker build -f dockerfile -t ferremax:latest .
+        run: docker build -f Dockerfile -t ferremax:latest .
 
       - name: Crear cluster de Kubernetes de prueba (kind)
         uses: helm/kind-action@v1
@@ -79,7 +79,7 @@ jobs:
           sleep 5
 
           errores=0
-          for pagina in index.html Catalogo.html Login.html Admin.html Contacto.html; do
+          for pagina in index.html Catalogo.html Login.html Admin.html Contacto.html config.js; do
             codigo=$(curl -s -o /dev/null -w "%{http_code}" "http://localhost:8080/$pagina")
             if [ "$codigo" = "200" ]; then
               echo "OK ($codigo): $pagina"
