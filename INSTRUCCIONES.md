@@ -68,9 +68,9 @@ El catálogo y los próximos lanzamientos residen en `ferre_products`. Las promo
 
 ## 6. Registrar, despachar y consultar pedidos
 
-1. Como cliente, inicia sesión, agrega productos y abre la pasarela desde el carrito. Completa tu nombre y teléfono. Para envío a domicilio, indica también la dirección y el distrito.
+1. Como cliente, inicia sesión, agrega productos y abre la pasarela desde el carrito. **Hacer un pedido** es la opción inicial. Completa tu nombre y teléfono. Para envío a domicilio, indica también la dirección y el distrito. Usa **Simulación y consultas** para probar un pago ficticio o enviar una consulta por WhatsApp.
 2. Pulsa **Revisar pedido**. El resumen usa los precios vigentes del catálogo y muestra el costo de envío. Puedes consultar las ofertas por WhatsApp y usar el cupón en la simulación. Pulsa **Confirmar pedido** para registrarlo y obtener un código como `FMX-1`. El cobro se coordina con la tienda.
-3. Abre **Mis pedidos** desde el menú de tu cuenta o desde la confirmación. Ahí puedes ver los productos, importes y estado de cada pedido de esa cuenta. Pulsa **Actualizar** para ver los cambios de la tienda.
+3. Abre **Mis pedidos** desde la confirmación o el menú de tu cuenta. Ahí puedes ver los productos, importes y estado de cada pedido de esa cuenta. La lista se actualiza al volver a la pestaña y también puedes pulsar **Actualizar**.
 4. Como administrador, abre **Pedidos de la tienda** en `Admin.html`. Localiza el pedido por su código, revisa su contacto y entrega, y pulsa **Empezar preparación**. Cuando esté listo, marca **Despachado** para envíos o **Listo para retiro** para recogidas. Luego confirma la entrega.
 5. Para comprobar los permisos, registra una segunda cuenta de cliente y abre **Mis pedidos**. Su historial solo muestra pedidos de esa cuenta. Entra como administrador para comprobar la lista completa.
 

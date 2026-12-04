@@ -599,6 +599,9 @@ document.addEventListener('DOMContentLoaded', async () => {
   const data = window.FerreData;
   if (data.configured) {
     const session = window.FerreAuth.getSession();
+    const flow = document.getElementById('checkoutFlow');
+    const options = flow.querySelectorAll('[data-checkout-option]');
+    const context = document.getElementById('checkoutContext');
     const box = document.getElementById('realOrderBox');
     const reviewButton = document.getElementById('reviewRealOrder');
     const orderQuote = document.getElementById('realOrderQuote');
@@ -608,6 +611,19 @@ document.addEventListener('DOMContentLoaded', async () => {
     let busy = false;
     const money = amount => 'S/. ' + Number(amount).toFixed(2);
     box.hidden = false;
+    flow.hidden = false;
+    function setMode(mode) {
+      checkoutMainContainer.dataset.checkoutMode = mode;
+      context.textContent = mode === 'order' ? 'Pedido · Pago coordinado con la tienda' : 'Simulación y consultas';
+      options.forEach(option => option.setAttribute('aria-pressed', String(option.dataset.checkoutOption === mode)));
+    }
+    setMode('order');
+    options.forEach(button => {
+      button.addEventListener('click', () => {
+        if (busy || btnProcessPayment.disabled) return;
+        setMode(button.dataset.checkoutOption);
+      });
+    });
     if (!session) reviewButton.textContent = 'Iniciar sesión para hacer un pedido';
     else {
       document.getElementById('emptyCartOrders').hidden = false;
@@ -623,6 +639,7 @@ document.addEventListener('DOMContentLoaded', async () => {
       busy = value;
       reviewButton.disabled = value;
       confirmButton.disabled = value;
+      options.forEach(button => { button.disabled = value; });
     }
 
     function deliveryFields() {
@@ -720,6 +737,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ==========================================================================
   if (btnProcessPayment) {
     btnProcessPayment.addEventListener('click', () => {
+      if (checkoutMainContainer.dataset.checkoutMode === 'order') return;
       if (currentPaymentMethod === 'whatsapp') {
         sendOrderViaWhatsApp();
         return;

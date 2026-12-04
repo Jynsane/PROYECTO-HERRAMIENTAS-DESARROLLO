@@ -942,6 +942,25 @@
 }
 
 /* Botón de Pagar */
+.checkout-flow {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.checkout-flow[hidden],
+[data-checkout-mode="order"] [data-practice-only],
+[data-checkout-mode="practice"] #realOrderBox {
+  display: none !important;
+}
+
+.checkout-flow [aria-pressed="true"] {
+  color: var(--color-cream-light);
+  border-color: var(--color-primary);
+  background: rgba(242, 140, 40, 0.15);
+}
+
 .checkout-order {
   border-top: 1px solid rgba(242, 140, 40, 0.3);
   padding-top: 16px;

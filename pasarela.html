@@ -39,7 +39,7 @@
                     <path
                         d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4zm-2 16l-4-4 1.41-1.41L10 14.17l6.59-6.59L18 9l-8 8z" />
                 </svg>
-                <span>Pago simulado · No se realizan cobros</span>
+                <span id="checkoutContext">Pago simulado · No se realizan cobros</span>
             </div>
 
             <a href="Catalogo.html" class="checkout-back-link">
@@ -88,6 +88,11 @@
     <!-- Contenedor Principal del Checkout en 2 Columnas -->
     <main class="checkout-container" id="checkoutMainContainer">
 
+        <div class="checkout-flow" id="checkoutFlow" role="group" aria-label="Tipo de operación" hidden>
+            <button type="button" class="btn btn-outline" data-checkout-option="order" aria-pressed="true">Hacer un pedido</button>
+            <button type="button" class="btn btn-outline" data-checkout-option="practice" aria-pressed="false">Simulación y consultas</button>
+        </div>
+
         <!-- ==========================================
              COLUMNA IZQUIERDA: FORMULARIOS Y MÉTODOS
              ========================================== -->
@@ -98,13 +103,13 @@
                 <div class="checkout-card-header">
                     <div class="checkout-card-title">
                         <span class="card-title-icon">👤</span>
-                        <h3>1. Datos de Contacto y Facturación</h3>
+                        <h3>1. Datos de contacto</h3>
                     </div>
-                    <span class="checkout-badge-pill">Vista previa del comprobante</span>
+                    <span class="checkout-badge-pill" data-practice-only>Vista previa del comprobante</span>
                 </div>
 
                 <!-- Tipo de Comprobante -->
-                <div class="options-pills-row">
+                <div class="options-pills-row" data-practice-only>
                     <label class="option-pill-label is-selected">
                         <input type="radio" name="comprobanteType" id="comprobanteBoleta" value="boleta" checked>
                         <div class="option-pill-text">
@@ -129,14 +134,14 @@
                             maxlength="100" required>
                     </div>
 
-                    <div class="form-group">
+                    <div class="form-group" data-practice-only>
                         <label class="form-label" for="inputEmail">Correo electrónico (para comprobante) <span
                                 class="required-dot">*</span></label>
                         <input type="email" id="inputEmail" class="form-input" placeholder="ejemplo@correo.com"
                             required>
                     </div>
 
-                    <div class="form-group">
+                    <div class="form-group" data-practice-only>
                         <label class="form-label" for="inputDocNumber">
                             <span id="labelDocType">Documento de Identidad</span> <span class="required-dot">*</span>
                         </label>
@@ -159,7 +164,7 @@
                     </div>
 
                     <!-- Campos adicionales si selecciona Factura -->
-                    <div class="checkout-form-grid full-span" id="facturaFields"
+                    <div class="checkout-form-grid full-span" id="facturaFields" data-practice-only
                         style="display: none; margin-top: 6px;">
                         <div class="form-group">
                             <label class="form-label" for="inputRazonSocial">Razón Social de la Empresa <span
@@ -225,7 +230,7 @@
             </section>
 
             <!-- 3. Métodos de Pago Disponibles -->
-            <section class="checkout-card">
+            <section class="checkout-card" data-practice-only>
                 <div class="checkout-card-header">
                     <div class="checkout-card-title">
                         <span class="card-title-icon">💳</span>
@@ -408,7 +413,7 @@
                 <div class="checkout-card-header">
                     <div class="checkout-card-title">
                         <span class="card-title-icon">🛒</span>
-                        <h3>Resumen del Pedido</h3>
+                        <h3>Productos del carrito</h3>
                     </div>
                 </div>
 
@@ -418,14 +423,14 @@
                 </div>
 
                 <!-- Cupón de Descuento -->
-                <div class="coupon-box">
+                <div class="coupon-box" data-practice-only>
                     <input type="text" id="inputCoupon" class="coupon-input" placeholder="CÓDIGO DE CUPÓN">
                     <button type="button" id="btnApplyCoupon" class="btn-apply-coupon">Aplicar</button>
                 </div>
-                <div id="couponMsg" style="font-size: 0.78rem; margin-top: -10px; margin-bottom: 12px;"></div>
+                <div id="couponMsg" data-practice-only style="font-size: 0.78rem; margin-top: -10px; margin-bottom: 12px;"></div>
 
                 <!-- Desglose de Precios -->
-                <div class="summary-totals-breakdown">
+                <div class="summary-totals-breakdown" data-practice-only>
                     <div class="breakdown-row">
                         <span>Subtotal de productos:</span>
                         <span id="summarySubtotal">S/. 0.00</span>
@@ -474,7 +479,7 @@
                 </section>
 
                 <!-- Botón de Pago Principal -->
-                <button type="button" class="btn-pay-now" id="btnProcessPayment">
+                <button type="button" class="btn-pay-now" id="btnProcessPayment" data-practice-only>
                     <span>Simular compra (sin cobro) · S/. <span id="payBtnAmount">0.00</span></span>
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor">
                         <path
@@ -484,7 +489,7 @@
 
                 <!-- Sellos de Confianza y Garantía -->
                 <div class="summary-trust-badges">
-                    <div class="trust-item">
+                    <div class="trust-item" data-practice-only>
                         <span class="trust-icon">🧪</span>
                         <span>Pago simulado; no se mueve dinero</span>
                     </div>
