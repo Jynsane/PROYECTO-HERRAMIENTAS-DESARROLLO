@@ -1,21 +1,32 @@
-apiVersion: v1
-kind: Pod
+apiVersion: apps/v1
+kind: Deployment
 metadata:
-  name: ferremax-pod
+  name: ferremax-deployment
   labels:
     app: ferremax
 spec:
-  containers:
-    - name: ferremax-app
-      image: ferremax:latest
-      imagePullPolicy: IfNotPresent
-      ports:
-        - containerPort: 80
+  replicas: 1
+  selector:
+    matchLabels:
+      app: ferremax
+  template:
+    metadata:
+      labels:
+        app: ferremax
+    spec:
+      containers:
+        - name: ferremax-app
+          image: ferremax:latest
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 80
 ---
 apiVersion: v1
 kind: Service
 metadata:
   name: ferremax-service
+  labels:
+    app: ferremax
 spec:
   type: LoadBalancer
   selector:
