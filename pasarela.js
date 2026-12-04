@@ -80,7 +80,6 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // WhatsApp Tab
   const btnDirectWhatsApp = document.getElementById('btnDirectWhatsApp');
-  const fillSampleCardButton = document.getElementById('fillSampleCard');
   const checkoutCartFeedback = document.getElementById('checkoutCartFeedback');
 
   // Modal Procesamiento y Voucher
@@ -308,8 +307,10 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   paymentTabButtons.forEach(btn => {
     btn.addEventListener('click', () => {
-      paymentTabButtons.forEach(b => b.classList.remove('is-active'));
-      btn.classList.add('is-active');
+      paymentTabButtons.forEach(button => {
+        button.classList.toggle('is-active', button === btn);
+        button.setAttribute('aria-pressed', String(button === btn));
+      });
 
       const target = btn.getAttribute('data-tab');
       currentPaymentMethod = target;
@@ -339,17 +340,23 @@ document.addEventListener('DOMContentLoaded', async () => {
     });
   });
 
-  if (fillSampleCardButton) {
-    fillSampleCardButton.addEventListener('click', () => {
-      inputCardNumber.value = '4242 4242 4242 4242';
+  document.querySelectorAll('[data-test-card]').forEach(button => {
+    button.addEventListener('click', () => {
+      inputCardNumber.value = button.dataset.testCard;
       inputCardName.value = 'FERREMAX CLIENTE';
-      inputCardExp.value = '12/30';
+      inputCardExp.value = '12/' + String(new Date().getFullYear() + 3).slice(-2);
       inputCardCvv.value = '123';
       [inputCardNumber, inputCardName, inputCardExp].forEach(input => {
         input.dispatchEvent(new Event('input', { bubbles: true }));
       });
     });
-  }
+  });
+
+  document.querySelectorAll('[data-test-operation]').forEach(button => {
+    button.addEventListener('click', () => {
+      inputWalletOpCode.value = button.dataset.testOperation;
+    });
+  });
 
   // ==========================================================================
   // 5. TARJETA INTERACTIVA 3D Y DETECCIÓN AUTOMÁTICA DE MARCA
@@ -614,7 +621,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     flow.hidden = false;
     function setMode(mode) {
       checkoutMainContainer.dataset.checkoutMode = mode;
-      context.textContent = mode === 'order' ? 'Pedido · Pago coordinado con la tienda' : 'Simulación y consultas';
+      context.textContent = mode === 'order' ? 'Pedido · Pago simulado o por coordinar' : 'Práctica sin pedido y consultas';
+      if (mode === 'order') refreshPaymentSummary();
+      else renderCheckout();
       options.forEach(option => option.setAttribute('aria-pressed', String(option.dataset.checkoutOption === mode)));
     }
     setMode('order');
@@ -640,7 +649,24 @@ document.addEventListener('DOMContentLoaded', async () => {
       reviewButton.disabled = value;
       confirmButton.disabled = value;
       options.forEach(button => { button.disabled = value; });
+      [...paymentTabButtons, btnWalletYape, btnWalletPlin].forEach(button => { button.disabled = value; });
     }
+
+    function refreshPaymentSummary() {
+      if (!quote) return;
+      const method = selectedPaymentMethod();
+      document.getElementById('realOrderPayment').textContent = data.orders.paymentLabel(method);
+      confirmButton.textContent = method === 'coordinado'
+        ? 'Confirmar pedido'
+        : 'Simular pago y confirmar · ' + money(quote.total);
+      if (walletQrAmount) walletQrAmount.textContent = 'Total simulado: ' + money(quote.total);
+    }
+
+    [...paymentTabButtons, btnWalletYape, btnWalletPlin].forEach(button => {
+      button.addEventListener('click', () => {
+        if (checkoutMainContainer.dataset.checkoutMode === 'order') refreshPaymentSummary();
+      });
+    });
 
     function deliveryFields() {
       const fields = {
@@ -690,6 +716,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         document.getElementById('realOrderItems').replaceChildren(...items);
         document.getElementById('realOrderTotal').textContent =
           'Productos ' + money(quote.subtotal) + ' · Envío ' + money(quote.shipping) + ' · Total ' + money(quote.total);
+        refreshPaymentSummary();
         orderQuote.hidden = false;
       } catch (error) {
         notifyOrder(error.message);
@@ -709,14 +736,29 @@ document.addEventListener('DOMContentLoaded', async () => {
           orderQuote.hidden = true;
           throw new Error('Cambió la modalidad de entrega. Vuelve a revisar el pedido.');
         }
-        const placed = await data.orders.place(quote, deliveryFields());
+        const fields = deliveryFields();
+        const payment = readTestPayment();
+        if (payment.method !== 'coordinado') {
+          await runPaymentSimulation(payment.approved);
+          if (!payment.approved) {
+            notifyOrder('Pago de prueba rechazado. Tu carrito sigue disponible para volver a intentar.');
+            return;
+          }
+        }
+        notifyOrder('Registrando el pedido…');
+        const placed = await data.orders.place(quote, fields, payment.method);
         orderConfirmed = true;
         checkoutMainContainer.style.display = 'none';
         checkoutEmptyState.style.display = 'none';
         const confirmation = document.getElementById('orderConfirmation');
         document.getElementById('orderConfirmationText').textContent =
           'Tu pedido ' + placed.reference + ' está pendiente de preparación. Total ' + money(placed.total) + '.';
-        const text = encodeURIComponent('Hola FerreMax, quiero coordinar el pago y la entrega del pedido ' + placed.reference + '.');
+        const paidInSimulation = placed.payment_status === 'simulado_aprobado';
+        document.getElementById('orderPaymentConfirmation').textContent = paidInSimulation
+          ? data.orders.paymentLabel(placed.payment_method) + ' · Pago de prueba aprobado. Referencia ' +
+            placed.payment_reference + '. Importe cobrado: S/. 0.00.'
+          : 'Pago por coordinar con FerreMax.';
+        const text = encodeURIComponent('Hola FerreMax, quiero coordinar mi pedido ' + placed.reference + '.');
         document.getElementById('orderWhatsAppLink').href = 'https://wa.me/' + WHATSAPP_PHONE + '?text=' + text;
         confirmation.hidden = false;
         document.getElementById('orderConfirmationTitle').focus();
@@ -735,8 +777,34 @@ document.addEventListener('DOMContentLoaded', async () => {
   // ==========================================================================
   // 9. PROCESAMIENTO Y VALIDACIÓN DEL PAGO SIMULADO
   // ==========================================================================
+  function selectedPaymentMethod() {
+    if (currentPaymentMethod === 'card') return 'tarjeta';
+    if (currentPaymentMethod === 'wallet') return currentWallet;
+    return 'coordinado';
+  }
+
+  function readTestPayment() {
+    const method = selectedPaymentMethod();
+    if (method === 'coordinado') return { method, approved: true };
+    if (method === 'tarjeta') {
+      const number = inputCardNumber.value.replace(/\s/g, '');
+      if (!['4242424242424242', '4000000000000002'].includes(number) || !inputCardName.value.trim()
+        || !/^(0[1-9]|1[0-2])\/\d{2}$/.test(inputCardExp.value) || inputCardCvv.value !== '123') {
+        inputCardNumber.focus();
+        throw new Error('Selecciona una tarjeta de prueba para llenar los datos ficticios.');
+      }
+      return { method, approved: number === '4242424242424242' };
+    }
+    const code = inputWalletOpCode.value.trim();
+    if (!['123456', '000000'].includes(code)) {
+      inputWalletOpCode.focus();
+      throw new Error('Usa el código ficticio de aprobación o rechazo de la billetera.');
+    }
+    return { method, approved: code === '123456' };
+  }
+
   if (btnProcessPayment) {
-    btnProcessPayment.addEventListener('click', () => {
+    btnProcessPayment.addEventListener('click', async () => {
       if (checkoutMainContainer.dataset.checkoutMode === 'order') return;
       if (currentPaymentMethod === 'whatsapp') {
         sendOrderViaWhatsApp();
@@ -794,91 +862,44 @@ document.addEventListener('DOMContentLoaded', async () => {
         }
       }
 
-      // Validar Método de Pago
-      if (currentPaymentMethod === 'card') {
-        const cNum = inputCardNumber?.value.replace(/\s/g, '');
-        const cName = inputCardName?.value.trim();
-        const cExp = inputCardExp?.value.trim();
-        const cCvv = inputCardCvv?.value.trim();
-
-        if (!cNum || cNum.length < 15) {
-          alert('Ingresa un número de tarjeta válido de 16 dígitos.');
-          inputCardNumber?.focus();
-          return;
-        }
-
-        if (!cName) {
-          alert('Ingresa el nombre del titular tal como figura en la tarjeta.');
-          inputCardName?.focus();
-          return;
-        }
-
-        if (!cExp || cExp.length < 5) {
-          alert('Ingresa la fecha de vencimiento en formato MM/AA.');
-          inputCardExp?.focus();
-          return;
-        }
-
-        if (!cCvv || cCvv.length < 3) {
-          alert('Ingresa el código de seguridad CVV (3 o 4 dígitos al reverso).');
-          inputCardCvv?.focus();
-          return;
-        }
-      } else if (currentPaymentMethod === 'wallet') {
-        const opCode = inputWalletOpCode ? inputWalletOpCode.value.trim() : '';
-        if (!opCode || opCode.length < 6) {
-          alert('Por favor ingresa el número o código de operación de tu transferencia Yape o Plin (mínimo 6 dígitos).');
-          inputWalletOpCode?.focus();
-          return;
-        }
-      }
-
       if (!termsAccepted) {
         alert('Debes aceptar los Términos y Condiciones y la Política de Protección de Datos Personales.');
         return;
       }
 
-      // Completar una simulación local; no se contacta a un proveedor de pago.
-      runPaymentSimulation();
+      btnProcessPayment.disabled = true;
+      try {
+        const payment = readTestPayment();
+        await runPaymentSimulation(payment.approved);
+        if (payment.approved) await showSuccessVoucher();
+        else alert('Pago de prueba rechazado. Puedes cambiar el medio o volver a intentar.');
+      } catch (error) {
+        alert(error.message);
+      } finally {
+        btnProcessPayment.disabled = false;
+      }
     });
   }
 
-  function runPaymentSimulation() {
+  async function runPaymentSimulation(approved) {
     if (!processingModal) return;
-    btnProcessPayment.disabled = true;
     processingModal.classList.add('is-active');
-
     const steps = [
-      'Iniciando el flujo de pago simulado...',
-      'Validando los datos ficticios en este navegador...',
-      'No se contacta a bancos ni se procesa dinero...',
-      'Preparando un resumen de compra ficticio...',
-      'Simulación completada ✓'
+      'Validando los datos de prueba…',
+      'Solicitando la autorización simulada…',
+      approved ? 'Pago de prueba aprobado.' : 'Pago de prueba rechazado.'
     ];
-
-    let currentStepIndex = 0;
-    if (processingStepLog) processingStepLog.innerHTML = `> ${steps[0]}<br>`;
-
-    const stepInterval = setInterval(() => {
-      currentStepIndex++;
-      if (currentStepIndex < steps.length) {
-        if (processingStepLog) {
-          processingStepLog.innerHTML += `> ${steps[currentStepIndex]}<br>`;
-        }
-      } else {
-        clearInterval(stepInterval);
-        setTimeout(async () => {
-          processingModal.classList.remove('is-active');
-          try {
-            await showSuccessVoucher();
-          } catch (error) {
-            alert('No se pudo guardar la simulación: ' + error.message);
-          } finally {
-            btnProcessPayment.disabled = false;
-          }
-        }, 500);
+    processingStepLog.replaceChildren();
+    try {
+      for (const step of steps) {
+        const line = document.createElement('p');
+        line.textContent = step;
+        processingStepLog.appendChild(line);
+        await new Promise(resolve => setTimeout(resolve, 420));
       }
-    }, 450);
+    } finally {
+      processingModal.classList.remove('is-active');
+    }
   }
 
   async function showSuccessVoucher() {

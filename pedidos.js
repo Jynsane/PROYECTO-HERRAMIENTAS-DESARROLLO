@@ -38,6 +38,7 @@
     const items = (order.items || []).slice().sort((a, b) => a.line - b.line);
     const address = [order.address, order.city, order.address_reference].filter(Boolean).join(' · ');
     const actions = admin ? availableActions(order) : [];
+    const payment = window.FerreData.orders.paymentLabel(order.payment_method);
     return `<article class="admin-review-card order-details">
       <div class="admin-review-heading">
         <strong>${escapeHTML(order.reference)}</strong>
@@ -52,6 +53,8 @@
       <ul>${items.map(item => `<li>${item.quantity} × ${escapeHTML(item.product_name)} ·
         ${money(item.unit_price * item.quantity)}</li>`).join('')}</ul>
       <p>Productos ${money(order.subtotal)} · Envío ${money(order.shipping)} · <strong>Total ${money(order.total)}</strong></p>
+      <p>${escapeHTML(payment)}${order.payment_status === 'simulado_aprobado'
+        ? ' · Aprobado en la simulación · ' + escapeHTML(order.payment_reference) : ''}</p>
       ${actions.length ? `<div class="order-tools">${actions.map(next => `
         <button type="button" class="admin-btn ${next === 'cancelado' ? 'admin-btn-danger' : ''}"
           data-order-id="${escapeHTML(order.id)}" data-current="${escapeHTML(order.status)}" data-next="${next}">
