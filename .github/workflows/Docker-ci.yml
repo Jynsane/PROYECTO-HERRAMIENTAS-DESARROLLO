@@ -18,7 +18,7 @@ jobs:
         uses: actions/checkout@v4
 
       - name: Construir imagen de Docker
-        run: docker build -f dockerfile -t ferreteria-web:latest .
+        run: docker build -f Dockerfile -t ferreteria-web:latest .
 
       - name: Verificar imagen creada
         run: docker images ferreteria-web
