@@ -84,9 +84,10 @@
     return;
   }
 
-  root.FerreReviewsStore = createReviewStore(root.localStorage);
+  const remote = root.FerreData.configured;
+  root.FerreReviewsStore = remote ? root.FerreData.reviews : createReviewStore(root.localStorage);
 
-  document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('DOMContentLoaded', async () => {
     const auth = root.FerreAuth;
     const catalog = root.FerreMaxCatalog;
     const formSection = document.getElementById('reviewFormSection');
@@ -105,6 +106,7 @@
     const reviewList = document.getElementById('reviewList');
     const reviewCount = document.getElementById('reviewCount');
     if (!form || !reviewList || !reviewCount) return;
+    await Promise.all([auth.ready, catalog.ready]);
     const store = root.FerreReviewsStore;
     const session = auth && auth.getSession();
     const allowedImageTypes = new Set(['image/jpeg', 'image/png', 'image/webp']);
@@ -135,10 +137,10 @@
       return date.toLocaleString('es-PE', { dateStyle: 'medium', timeStyle: 'short' });
     }
 
-    function renderReviews() {
+    async function renderReviews() {
       let reviews;
       try {
-        reviews = store.list();
+        reviews = await store.list();
       } catch {
         reviewList.innerHTML = '<p class="review-empty">No se pudieron leer las reseñas guardadas en este navegador.</p>';
         reviewCount.textContent = 'Reseñas no disponibles';
@@ -290,7 +292,7 @@
 
     removeImageButton.addEventListener('click', clearSelectedImage);
 
-    form.addEventListener('submit', event => {
+    form.addEventListener('submit', async event => {
       event.preventDefault();
       const activeSession = auth && auth.getSession();
       if (!activeSession) {
@@ -329,9 +331,11 @@
         createdAt: new Date().toISOString()
       };
 
+      const submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
       try {
-        store.add(review);
-        renderReviews();
+        await store.add(review);
+        await renderReviews();
         form.reset();
         characterCount.textContent = '0';
         selectedRating = null;
@@ -342,7 +346,7 @@
         });
         ratingValue.textContent = 'Selecciona de 0 a 5 estrellas';
         clearSelectedImage();
-        showAlert('Tu reseña se publicó en este navegador.', 'success');
+        showAlert(remote ? 'Tu reseña se publicó.' : 'Tu reseña se publicó en este navegador.', 'success');
         root.dispatchEvent(new Event('ferremax:reviews-updated'));
       } catch (error) {
         const quotaExceeded = error && (
@@ -355,13 +359,16 @@
             : 'No se pudo guardar la reseña: ' + (error.message || 'error de almacenamiento.'),
           'error'
         );
+      } finally {
+        submit.disabled = false;
       }
     });
 
     loadProducts();
     renderReviews();
+    if (catalog.getError()) showAlert('No se pudieron cargar los productos. ' + catalog.getError().message, 'error');
     root.addEventListener('storage', event => {
-      if (event.key === REVIEWS_KEY) renderReviews();
+      if (!remote && event.key === REVIEWS_KEY) renderReviews();
     });
   });
 })(typeof window !== 'undefined' ? window : globalThis);

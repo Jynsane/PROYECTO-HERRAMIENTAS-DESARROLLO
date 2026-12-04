@@ -21,6 +21,8 @@
 
 </div>
 
+Para configurar la base de datos, el acceso por correo y la migración del navegador, consulta [FerreMax con Supabase](INSTRUCCIONES.md).
+
 ## 📌 Tabla de Contenidos
 1. [¿Qué hace el proyecto?](#-1-qué-hace-el-proyecto)
 2. [¿Por qué el proyecto es útil?](#-2-por-qué-el-proyecto-es-útil)
@@ -44,21 +46,21 @@
 * **Navegación y marca responsivas:** El encabezado presenta el logo FerreMax en formato horizontal y adapta el menú a pantallas pequeñas. El orden es Inicio, Categorías, Catálogo, Nosotros y Contacto; el menú Catálogo agrupa el catálogo completo, ofertas, próximos productos y el acceso a reseñas y devoluciones.
 * **Carrito de Compras Persistente (Drawer Lateral):**
   * Contador dinámico en la barra superior.
-  * Almacenamiento local mediante `localStorage` para no perder la selección al navegar.
+  * Almacenamiento en Supabase con sesión iniciada y en el dispositivo para invitados.
   * Controles interactivos para aumentar (`+`), reducir (`-`) o eliminar ítems; al retirar un producto se pide confirmación y aparece una carita triste como aviso.
   * Cálculo del total en soles (`S/.`).
   * **Consulta por WhatsApp:** Genera un mensaje estructurado con los productos seleccionados para confirmar disponibilidad y entrega.
 * **Página de Contacto:** Formulario con selector de categoría de consulta, confirmación interactiva y datos de atención.
-* **Reseñas y calificaciones:** Los usuarios con sesión iniciada pueden puntuar de 0 a 5 estrellas, reseñar productos y adjuntar una imagen. El administrador puede responder o eliminar reseñas desde el panel. El catálogo muestra promedios, popularidad y productos destacados según las reseñas disponibles en el navegador.
+* **Reseñas y calificaciones:** Los usuarios con sesión iniciada pueden puntuar de 0 a 5 estrellas, reseñar productos y adjuntar una imagen. El administrador puede responder o eliminar reseñas desde el panel. El catálogo muestra promedios, popularidad y productos destacados a partir de las reseñas guardadas.
 * **Catálogo ampliado:** Incluye 30 herramientas y materiales nuevos, búsqueda por etiquetas y categorías administrables desde el panel.
 * **Checkout simulado:** Presenta el flujo de compra y muestra confeti al completarlo; no procesa cargos, transferencias ni comprobantes tributarios.
-* **Devoluciones:** Formulario con ID del producto, motivo, usuario y teléfono. Las solicitudes se guardan en el navegador y no se envían a un servidor.
+* **Devoluciones:** El formulario recibe el ID del producto, el motivo, el usuario y el teléfono. El panel permite consultar las solicitudes guardadas en Supabase y registrar su atención.
 * **Inicio de Sesión con Roles (Usuario / Administrador):**
   * Página `Login.html` con pestañas para **iniciar sesión** y **crear cuenta** (los registros nuevos son de tipo *cliente*).
-  * Contraseñas guardadas como hash **SHA-256** y validación de correo y contraseña segura.
+  * Supabase Auth gestiona el correo, las contraseñas y la confirmación de las nuevas cuentas.
   * Menú de usuario en el header con nombre, rol y opción de cerrar sesión.
   * **Panel de Administración** (`Admin.html`), protegido solo para administradores: resumen del negocio, alta/edición/eliminación de productos del catálogo y gestión de roles de usuarios.
-  * Cuentas precargadas: `admin@ferremax.pe / Admin123` (administrador) y `cliente@ferremax.pe / Cliente123` (cliente).
+  * Con `config.js` vacío se habilita el modo local y sus cuentas de demostración.
 * **Diseño 100% Responsivo:** Adaptación completa a dispositivos móviles mediante menú hamburguesa y navegación táctil accesible.
 
 ---
@@ -72,7 +74,7 @@ Encontrar rápidamente herramientas y materiales para una reparación u obra pue
 * **Catálogo práctico:** Organiza herramientas, materiales de obra, electricidad, plomería, pintura y seguridad en categorías fáciles de explorar.
 * **Diseño industrial:** Utiliza una paleta de grafito, acero y naranja de seguridad, con una interfaz responsiva para encontrar productos desde cualquier dispositivo.
 * **Rendimiento Ultraligero:** Construido en **Vanilla JavaScript** y **CSS nativo**, sin dependencias ni librerías pesadas, garantizando tiempos de carga casi instantáneos en cualquier conexión móvil.
-* **Gestión Local Flexible:** Guarda catálogo y carrito en el navegador sin depender de un backend complejo en esta primera fase.
+* **Persistencia compartida:** Supabase guarda el catálogo y las operaciones del negocio. El modo local permite acceder a los datos históricos para respaldarlos.
 
 ---
 
@@ -96,8 +98,8 @@ No requiere Node.js, gestores de paquetes ni configuraciones de compilación. So
    ```
 
 3. **Abrir la aplicación:**
-   * **Opción A (Fácil):** Haz doble clic en el archivo `index.html` para abrirlo directamente en tu navegador.
-   * **Opción B (Recomendada con Live Server):** Abre la carpeta en VS Code, haz clic derecho sobre `index.html` y selecciona **"Open with Live Server"**.
+   * Abre la carpeta en VS Code, haz clic derecho sobre `index.html` y selecciona **"Open with Live Server"**.
+   * Para activar Supabase, ejecuta el SQL y completa `config.js` según la [guía de instalación](INSTRUCCIONES.md).
 
 ---
 
@@ -118,9 +120,13 @@ PROYECTO-HERRAMIENTAS-DESARROLLO/
 ├── auth.js                 # Módulo de sesión: usuarios, roles y menú de usuario
 ├── login.js                # Lógica de la página de Login
 ├── admin.js                # Gestión de productos y usuarios del panel admin
-├── resenas.js              # Publicación y visualización local de reseñas
+├── resenas.js              # Publicación y visualización de reseñas
 ├── rating-utils.js         # Promedios y etiquetas de calificación por producto
-├── devoluciones.js         # Solicitudes de devolución guardadas en el navegador
+├── devoluciones.js         # Formulario de devoluciones
+├── config.js               # URL y clave publicable de Supabase
+├── supabase-data.js        # Acceso a datos e importación del navegador
+├── database.sql            # Esquema SQL, permisos y datos iniciales
+├── INSTRUCCIONES.md        # Instalación y migración a Supabase
 ├── tests/auth.test.js      # Pruebas automáticas del login (GitHub Actions)
 ├── tests/reviews.test.js   # Pruebas automáticas de reseñas
 ├── tests/ratings.test.js   # Pruebas automáticas de promedios y etiquetas

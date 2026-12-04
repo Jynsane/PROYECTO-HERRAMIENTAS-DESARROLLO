@@ -4,7 +4,13 @@
  * Billeteras digitales (Yape/Plin), Integración con WhatsApp y Generación de Voucher
  */
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  const cartStore = window.FerreData.cart;
+  try {
+    await cartStore.init();
+  } catch (error) {
+    alert('No se pudo cargar o importar el carrito: ' + error.message);
+  }
   'use strict';
 
   const WHATSAPP_PHONE = '51984110884';
@@ -96,19 +102,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================================================
   // 1. MANEJO DEL CARRITO (Lectura y sincronización)
   // ==========================================================================
-  function getCart() {
-    try {
-      const raw = localStorage.getItem('ferremax_cart');
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  }
-
-  function saveCart(cart) {
-    localStorage.setItem('ferremax_cart', JSON.stringify(cart));
-    renderCheckout();
-  }
+  const getCart = cartStore.get;
+  const cartError = error => alert('No se pudo actualizar el carrito: ' + error.message);
+  window.addEventListener('ferremax:cart-updated', renderCheckout);
 
   function updateItemQty(id, delta) {
     const cart = getCart();
@@ -118,15 +114,24 @@ document.addEventListener('DOMContentLoaded', () => {
       removeItem(id);
       return;
     }
-    item.quantity += delta;
-    saveCart(cart);
+    cartStore.change(items => {
+      const current = items.find(c => c.id === id);
+      if (!current || current.quantity + delta <= 0) return;
+      current.quantity += delta;
+      return items;
+    }).catch(cartError);
   }
 
-  function removeItem(id) {
+  async function removeItem(id) {
     const cart = getCart();
     const item = cart.find(product => product.id === id);
     if (!item || !confirm(`¿Seguro que quieres retirar "${item.name}" del carrito?\n😢`)) return;
-    saveCart(cart.filter(product => product.id !== id));
+    try {
+      await cartStore.change(items => items.filter(product => product.id !== id));
+    } catch (error) {
+      cartError(error);
+      return;
+    }
     if (checkoutCartFeedback) {
       checkoutCartFeedback.textContent = `😢 Se retiró "${item.name}" del carrito.`;
       checkoutCartFeedback.hidden = false;
@@ -142,7 +147,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================================================
   function calculateTotals(cart) {
     const subtotal = cart.reduce((acc, item) => acc + (item.price * item.quantity), 0);
-    const discountAmount = subtotal * appliedDiscount;
+    const discountAmount = Math.round(subtotal * 100 * appliedDiscount) / 100;
     const discountedSubtotal = subtotal - discountAmount;
     
     // En Perú, los precios exhibidos al consumidor en retail ya incluyen IGV (18%)
@@ -701,6 +706,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function runPaymentSimulation() {
     if (!processingModal) return;
+    btnProcessPayment.disabled = true;
     processingModal.classList.add('is-active');
 
     const steps = [
@@ -722,18 +728,28 @@ document.addEventListener('DOMContentLoaded', () => {
         }
       } else {
         clearInterval(stepInterval);
-        setTimeout(() => {
+        setTimeout(async () => {
           processingModal.classList.remove('is-active');
-          showSuccessVoucher();
+          try {
+            await showSuccessVoucher();
+          } catch (error) {
+            alert('No se pudo guardar la simulación: ' + error.message);
+          } finally {
+            btnProcessPayment.disabled = false;
+          }
         }, 500);
       }
     }, 450);
   }
 
-  function showSuccessVoucher() {
+  async function showSuccessVoucher() {
     const cart = getCart();
     const totals = calculateTotals(cart);
-    const orderNumber = 'FMX-DEMO-' + Math.floor(10000 + Math.random() * 90000);
+    const reference = await cartStore.simulate({
+      method: currentPaymentMethod === 'card' ? 'card' : currentWallet,
+      delivery: currentDeliveryMethod, coupon: appliedDiscount > 0, items: cart
+    });
+    const orderNumber = reference || 'FMX-DEMO-' + Math.floor(10000 + Math.random() * 90000);
     const authCode = 'REF-' + Math.floor(100000 + Math.random() * 900000);
 
     const now = new Date();
@@ -784,9 +800,6 @@ document.addEventListener('DOMContentLoaded', () => {
     if (btnPrintVoucher) {
       btnPrintVoucher.onclick = () => window.print();
     }
-
-    // Limpiar carrito tras pago exitoso
-    localStorage.removeItem('ferremax_cart');
 
     // Mostrar overlay del Voucher
     if (voucherOverlay) voucherOverlay.classList.add('is-active');

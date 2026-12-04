@@ -3,13 +3,17 @@
  * Panel de Administración: gestión de productos del catálogo y de usuarios
  */
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
   'use strict';
 
   const auth = window.FerreAuth;
   const catalog = window.FerreMaxCatalog;
+  const data = window.FerreData;
+  await auth.ready;
   if (!auth.isAdmin() || !catalog) return;
+  await catalog.ready;
   const reviewStore = window.FerreReviewsStore;
+  let users = [];
 
   const CATEGORY_LABELS = {
     herramientas: 'Herramientas',
@@ -55,11 +59,6 @@ document.addEventListener('DOMContentLoaded', () => {
     alertTimer = setTimeout(() => { alertBox.hidden = true; }, 3500);
   }
 
-  function saveProducts(products) {
-    localStorage.setItem(catalog.KEY, JSON.stringify(products));
-    window.dispatchEvent(new Event('ferremax:catalog-updated'));
-  }
-
   function getCategoryLabels() {
     return new Map(catalog.getCategories().map(category => [category.id, category.label]));
   }
@@ -91,7 +90,6 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================================================
   function renderStats() {
     const products = catalog.get();
-    const users = auth.listUsers();
     document.getElementById('statProductos').textContent = products.length;
     document.getElementById('statCategorias').textContent = catalog.getCategories().length;
     document.getElementById('statUsuarios').textContent = users.length;
@@ -133,7 +131,7 @@ document.addEventListener('DOMContentLoaded', () => {
     btnCancelar.hidden = true;
   }
 
-  form.addEventListener('submit', (e) => {
+  form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const price = parseFloat(fields.price.value);
     const name = fields.name.value.trim();
@@ -144,7 +142,7 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
 
-    const products = catalog.get();
+    const id = fields.id.value;
     const data = {
       name,
       category: fields.category.value,
@@ -154,28 +152,26 @@ document.addEventListener('DOMContentLoaded', () => {
       img: fields.img.value.trim() || DEFAULT_IMG
     };
 
-    if (fields.id.value) {
-      const product = products.find(p => String(p.id) === fields.id.value);
-      if (product) Object.assign(product, data);
-      showAlert(`Producto "${name}" actualizado.`);
-    } else {
-      const nextId = products.reduce((max, p) => Math.max(max, Number(p.id) || 0), 0) + 1;
-      products.push({ id: nextId, ...data });
-      showAlert(`Producto "${name}" agregado al catálogo.`);
+    btnGuardar.disabled = true;
+    try {
+      await catalog.save(data, id);
+      resetForm();
+      renderProducts();
+      renderStats();
+      showAlert(id ? `Producto "${name}" actualizado.` : `Producto "${name}" agregado al catálogo.`);
+    } catch (error) {
+      showAlert(error.message, 'error');
+    } finally {
+      btnGuardar.disabled = false;
     }
-
-    saveProducts(products);
-    resetForm();
-    renderProducts();
-    renderStats();
   });
 
   btnCancelar.addEventListener('click', resetForm);
 
-  formCategory.addEventListener('submit', event => {
+  formCategory.addEventListener('submit', async event => {
     event.preventDefault();
     try {
-      catalog.addCategory(categoryName.value);
+      await catalog.addCategory(categoryName.value);
       categoryName.value = '';
       renderCategories();
       renderStats();
@@ -186,7 +182,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   });
 
-  document.getElementById('tablaProductos').addEventListener('click', (e) => {
+  document.getElementById('tablaProductos').addEventListener('click', async (e) => {
     const editId = e.target.dataset.edit;
     const deleteId = e.target.dataset.delete;
     const products = catalog.get();
@@ -210,29 +206,44 @@ document.addEventListener('DOMContentLoaded', () => {
     if (deleteId) {
       const p = products.find(item => String(item.id) === deleteId);
       if (!p || !confirm(`¿Eliminar "${p.name}" del catálogo?`)) return;
-      saveProducts(products.filter(item => String(item.id) !== deleteId));
-      showAlert(`Producto "${p.name}" eliminado.`);
-      renderProducts();
-      renderStats();
+      try {
+        await catalog.remove(deleteId);
+        if (fields.id.value === deleteId) resetForm();
+        showAlert(`Producto "${p.name}" eliminado.`);
+        renderProducts();
+        renderStats();
+      } catch (error) {
+        showAlert(error.message, 'error');
+      }
     }
   });
 
-  document.getElementById('btnRestaurarCatalogo').addEventListener('click', () => {
+  document.getElementById('btnRestaurarCatalogo').addEventListener('click', async () => {
     if (!confirm('¿Restaurar el catálogo original? Se perderán los cambios realizados.')) return;
-    catalog.reset();
-    resetForm();
-    renderProducts();
-    renderCategories();
-    renderStats();
-    showAlert('Catálogo restaurado.');
+    try {
+      await catalog.reset();
+      resetForm();
+      renderProducts();
+      renderCategories();
+      renderStats();
+      showAlert('Catálogo restaurado.');
+    } catch (error) {
+      showAlert(error.message, 'error');
+    }
   });
 
   // ==========================================================================
   // USUARIOS
   // ==========================================================================
-  function renderUsers() {
+  async function renderUsers() {
     const current = auth.getSession().email;
-    document.getElementById('tablaUsuarios').innerHTML = auth.listUsers().map(u => `
+    try {
+      users = await auth.listUsers();
+    } catch (error) {
+      showAlert('No se pudieron cargar los usuarios. ' + error.message, 'error');
+      return;
+    }
+    document.getElementById('tablaUsuarios').innerHTML = users.map(u => `
       <tr>
         <td><strong>${escapeHTML(u.name)}</strong>${u.email === current ? ' <span class="you-tag">(tú)</span>' : ''}</td>
         <td>${escapeHTML(u.email)}</td>
@@ -248,12 +259,12 @@ document.addEventListener('DOMContentLoaded', () => {
       </tr>`).join('');
   }
 
-  function renderReviews() {
+  async function renderReviews() {
     const list = document.getElementById('adminReviewList');
     const count = document.getElementById('adminReviewCount');
     let reviews;
     try {
-      reviews = reviewStore.list();
+      reviews = await reviewStore.list();
     } catch (error) {
       list.innerHTML = '';
       count.textContent = 'Reseñas no disponibles';
@@ -315,7 +326,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   const adminReviewList = document.getElementById('adminReviewList');
-  adminReviewList.addEventListener('submit', event => {
+  adminReviewList.addEventListener('submit', async event => {
     const formElement = event.target.closest('.admin-review-reply-form');
     if (!formElement) return;
     event.preventDefault();
@@ -326,20 +337,20 @@ document.addEventListener('DOMContentLoaded', () => {
 
     try {
       const session = auth.getSession();
-      reviewStore.reply(formElement.dataset.reviewId, {
+      await reviewStore.reply(formElement.dataset.reviewId, {
         author: session.name,
         authorEmail: session.email,
         message: formElement.elements.reply.value,
         createdAt: new Date().toISOString()
       });
-      renderReviews();
-      showAlert('La respuesta se guardó en este navegador.');
+      await renderReviews();
+      showAlert('La respuesta se guardó.');
     } catch (error) {
       showAlert('No se pudo guardar la respuesta: ' + error.message, 'error');
     }
   });
 
-  adminReviewList.addEventListener('click', event => {
+  adminReviewList.addEventListener('click', async event => {
     const button = event.target.closest('[data-review-delete]');
     if (!button) return;
     if (!auth.isAdmin()) {
@@ -348,13 +359,13 @@ document.addEventListener('DOMContentLoaded', () => {
     }
     if (!confirm('¿Seguro que quieres eliminar esta reseña y su respuesta?')) return;
     try {
-      if (!reviewStore.remove(button.dataset.reviewDelete)) {
+      if (!await reviewStore.remove(button.dataset.reviewDelete)) {
         showAlert('La reseña ya no existe.', 'error');
         renderReviews();
         return;
       }
-      renderReviews();
-      showAlert('La reseña se eliminó de este navegador.');
+      await renderReviews();
+      showAlert('La reseña se eliminó.');
     } catch (error) {
       showAlert('No se pudo eliminar la reseña: ' + error.message, 'error');
     }
@@ -362,9 +373,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   const tablaUsuarios = document.getElementById('tablaUsuarios');
 
-  tablaUsuarios.addEventListener('change', (e) => {
+  tablaUsuarios.addEventListener('change', async (e) => {
     if (!e.target.matches('.admin-role-select')) return;
-    const result = auth.setRole(e.target.dataset.email, e.target.value);
+    const result = await auth.setRole(e.target.dataset.email, e.target.value);
     showAlert(result.ok ? 'Rol actualizado.' : result.error, result.ok ? 'success' : 'error');
 
     // Si el admin se quitó su propio rol, ya no puede seguir en el panel
@@ -372,22 +383,124 @@ document.addEventListener('DOMContentLoaded', () => {
       location.replace('index.html');
       return;
     }
-    renderUsers();
+    await renderUsers();
     renderStats();
     renderReviews();
   });
 
-  tablaUsuarios.addEventListener('click', (e) => {
+  tablaUsuarios.addEventListener('click', async (e) => {
     const email = e.target.dataset.userDelete;
     if (!email || !confirm(`¿Eliminar la cuenta ${email}?`)) return;
-    const result = auth.deleteUser(email);
+    const result = await auth.deleteUser(email);
     showAlert(result.ok ? 'Usuario eliminado.' : result.error, result.ok ? 'success' : 'error');
-    renderUsers();
+    await renderUsers();
     renderStats();
   });
 
+  if (data.configured) {
+    const inbox = document.getElementById('adminInbox');
+    const inboxType = document.getElementById('adminInboxType');
+    const inboxRows = document.getElementById('adminInboxRows');
+    inbox.hidden = false;
+
+    async function renderInbox() {
+      const type = inboxType.value;
+      inboxRows.textContent = 'Cargando…';
+      try {
+        const rows = await data.forms.list(type);
+        if (type !== inboxType.value) return;
+        inboxRows.innerHTML = rows.map(row => {
+          const isContact = type === 'contacts';
+          const isOrder = type === 'demo_orders';
+          const title = isOrder ? row.reference : isContact ? row.name : row.requester;
+          const details = isOrder
+            ? [row.method, row.delivery, 'S/. ' + Number(row.total).toFixed(2)]
+            : [row.phone, row.email || row.object_id, row.reason, row.message];
+          return `<article class="admin-review-card">
+            <strong>${escapeHTML(title)}</strong>
+            <time>${escapeHTML(new Date(row.created_at).toLocaleString('es-PE'))}</time>
+            ${details.filter(Boolean).map(value => `<p>${escapeHTML(value)}</p>`).join('')}
+            <div class="admin-review-actions">
+              ${isOrder ? '' : `<button type="button" class="admin-btn" data-request-action="${row.status === 'pendiente' ? 'atendido' : 'pendiente'}" data-id="${escapeHTML(row.id)}">${row.status === 'pendiente' ? 'Marcar atendido' : 'Volver a pendiente'}</button>`}
+              <button type="button" class="admin-btn admin-btn-danger" data-request-action="delete" data-id="${escapeHTML(row.id)}">Eliminar</button>
+            </div>
+          </article>`;
+        }).join('') || '<p class="review-empty">Todavía no hay registros.</p>';
+      } catch (error) {
+        if (type === inboxType.value) inboxRows.textContent = 'No se pudieron cargar los registros. ' + error.message;
+      }
+    }
+
+    inboxType.addEventListener('change', renderInbox);
+    inboxRows.addEventListener('click', async event => {
+      const button = event.target.closest('[data-request-action]');
+      if (!button) return;
+      const { requestAction, id } = button.dataset;
+      const type = inboxType.value;
+      if (requestAction === 'delete' && !confirm('¿Eliminar este registro?')) return;
+      button.disabled = true;
+      try {
+        if (requestAction === 'delete') await data.forms.remove(type, id);
+        else await data.forms.status(type, id, requestAction);
+        await renderInbox();
+      } catch (error) {
+        showAlert(error.message, 'error');
+      } finally {
+        button.disabled = false;
+      }
+    });
+    renderInbox();
+    window.addEventListener('ferremax:history-imported', renderInbox);
+  }
+
+  {
+    const migration = document.getElementById('adminMigration');
+    const migrationFile = document.getElementById('adminMigrationFile');
+    const status = document.getElementById('adminMigrationStatus');
+    migration.hidden = false;
+    document.getElementById('adminMigrationImportFields').hidden = !data.configured;
+    document.getElementById('adminBackup').addEventListener('click', () => {
+      try {
+        const snapshot = data.migration.snapshot();
+        const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' }));
+        const link = document.createElement('a');
+        link.href = url;
+        link.download = 'ferremax-respaldo-local.json';
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        status.textContent = 'Respaldo generado. Contiene datos personales.';
+      } catch (error) {
+        status.textContent = 'No se pudo generar el respaldo. ' + error.message;
+      }
+    });
+    document.getElementById('adminImport').addEventListener('click', async event => {
+      const button = event.currentTarget;
+      if (!confirm('¿Importar los datos históricos a FerreMax? Las reseñas importadas serán públicas.')) return;
+      button.disabled = true;
+      status.textContent = 'Importando…';
+      try {
+        const file = migrationFile.files[0];
+        const snapshot = file ? JSON.parse(await file.text()) : data.migration.snapshot();
+        const report = await data.migration.upload(snapshot);
+        status.textContent = report.join('\n') || 'No se encontraron datos locales para importar.';
+        await catalog.refresh();
+        renderProducts();
+        renderCategories();
+        renderStats();
+        renderReviews();
+        window.dispatchEvent(new Event('ferremax:history-imported'));
+      } catch (error) {
+        status.textContent = 'Importación detenida. Se conserva el origen. ' + error.message;
+      } finally {
+        button.disabled = false;
+      }
+    });
+  }
+
   renderProducts();
   renderCategories();
-  renderUsers();
+  await renderUsers();
   renderStats();
+  renderReviews();
+  if (catalog.getError()) showAlert('No se pudo cargar el catálogo. ' + catalog.getError().message, 'error');
 });

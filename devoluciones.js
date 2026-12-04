@@ -31,14 +31,16 @@
     return;
   }
 
-  document.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('DOMContentLoaded', async () => {
     const form = document.getElementById('returnForm');
     const alertBox = document.getElementById('returnAlert');
     const store = createReturnStore(root.localStorage);
+    const data = root.FerreData;
+    await root.FerreAuth.ready;
     const activeSession = root.FerreAuth && root.FerreAuth.getSession();
     if (activeSession) form.elements.namedItem('user').value = activeSession.name;
 
-    form.addEventListener('submit', event => {
+    form.addEventListener('submit', async event => {
       event.preventDefault();
       const request = {
         id: Date.now() + '-' + Math.random().toString(36).slice(2),
@@ -49,8 +51,11 @@
         createdAt: new Date().toISOString()
       };
 
+      const submit = form.querySelector('button[type="submit"]');
+      submit.disabled = true;
       try {
-        store.add(request);
+        if (data.configured) await data.forms.requestReturn(request);
+        else store.add(request);
         form.reset();
         alertBox.textContent = 'Estaremos procesando tu devolución';
         alertBox.className = 'auth-alert auth-alert-success';
@@ -59,6 +64,8 @@
         alertBox.textContent = 'No se pudo guardar la solicitud: ' + error.message;
         alertBox.className = 'auth-alert auth-alert-error';
         alertBox.hidden = false;
+      } finally {
+        submit.disabled = false;
       }
     });
   });

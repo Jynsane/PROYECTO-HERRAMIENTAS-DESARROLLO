@@ -120,11 +120,11 @@
 
                 <div class="admin-access-card">
                     <strong>Accesos rápidos</strong>
-                    <button type="button" class="admin-access-button" data-email="admin@ferremax.pe" data-pass="Admin123">
+                    <button type="button" class="admin-access-button" data-role="admin">
                         <span class="role-badge role-admin">Administrador</span>
                         <span>Ingresar al panel de gestión</span>
                     </button>
-                    <button type="button" class="admin-access-button" data-email="cliente@ferremax.pe" data-pass="Cliente123">
+                    <button type="button" class="admin-access-button" data-role="cliente">
                         <span class="role-badge role-cliente">Cliente</span>
                         <span>Ingresar como cliente</span>
                     </button>
@@ -243,6 +243,9 @@
         </div>
     </aside>
 
+    <script src="config.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="supabase-data.js"></script>
     <script src="auth.js"></script>
     <script src="script.js"></script>
     <script src="login.js"></script>

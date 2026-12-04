@@ -4,7 +4,14 @@
  * Vanilla JavaScript (Sin dependencias externas)
  */
 
-document.addEventListener('DOMContentLoaded', () => {
+document.addEventListener('DOMContentLoaded', async () => {
+  const data = window.FerreData;
+  const remote = data.configured;
+  const cart = data.cart;
+  const cartReady = cart.init().catch(error => {
+    console.error(error);
+    if (window.FerreAuth.getSession()) alert('No se pudo cargar o importar el carrito: ' + error.message);
+  });
   'use strict';
 
   // ==========================================================================
@@ -387,8 +394,24 @@ document.addEventListener('DOMContentLoaded', () => {
     { id: "pintura", label: "Pintura" },
     { id: "seguridad", label: "Seguridad" }
   ];
+  let remoteProducts = [];
+  let remoteCategories = [];
+  let remoteRatings = [];
+
+  async function refreshCatalog() {
+    if (!remote) return;
+    [remoteProducts, remoteCategories] = await Promise.all([
+      data.products.list('catalogo'), data.categories.list()
+    ]);
+  }
+
+  let catalogError;
+  const catalogReady = document.querySelector('#catalogProductGrid, #offersProductGrid, #reviewProduct, #formProducto')
+    ? refreshCatalog().catch(error => { catalogError = error; })
+    : Promise.resolve();
 
   function getCatalogProducts() {
+    if (remote) return remoteProducts;
     const raw = localStorage.getItem("ferremax_catalog_v1");
     if (!raw) {
       localStorage.setItem("ferremax_catalog_v1", JSON.stringify(defaultCatalog));
@@ -417,6 +440,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function getCatalogCategories() {
+    if (remote) return remoteCategories;
     try {
       const raw = localStorage.getItem("ferremax_categories_v1");
       const saved = raw ? JSON.parse(raw) : [];
@@ -426,7 +450,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
   }
 
-  function addCatalogCategory(label) {
+  async function addCatalogCategory(label) {
     const cleanLabel = String(label || "").trim();
     if (!cleanLabel) throw new TypeError("El nombre de la categoría es obligatorio.");
     const categories = getCatalogCategories();
@@ -437,6 +461,11 @@ document.addEventListener('DOMContentLoaded', () => {
       .toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
     if (!id || categories.some(category => category.id === id)) {
       throw new Error("El nombre no genera una categoría válida.");
+    }
+    if (remote) {
+      await data.categories.add({ id, label: cleanLabel });
+      await refreshCatalog();
+      return;
     }
     const customCategories = categories.filter(category =>
       !DEFAULT_CATEGORIES.some(defaultCategory => defaultCategory.id === category.id)
@@ -452,12 +481,44 @@ document.addEventListener('DOMContentLoaded', () => {
     get: getCatalogProducts,
     getCategories: getCatalogCategories,
     addCategory: addCatalogCategory,
-    reset() {
+    ready: catalogReady,
+    refresh: refreshCatalog,
+    getError: () => catalogError,
+    async save(product, id) {
+      if (remote) {
+        await data.products.save(product, id || null);
+        await refreshCatalog();
+      } else {
+        const products = getCatalogProducts();
+        const existing = products.find(item => String(item.id) === String(id));
+        if (existing) Object.assign(existing, product);
+        else products.push({ ...product, id: products.reduce((max, item) => Math.max(max, Number(item.id)), 0) + 1 });
+        localStorage.setItem(this.KEY, JSON.stringify(products));
+      }
+      window.dispatchEvent(new Event('ferremax:catalog-updated'));
+    },
+    async remove(id) {
+      if (remote) {
+        await data.products.remove(id);
+        await refreshCatalog();
+      } else {
+        localStorage.setItem(this.KEY, JSON.stringify(getCatalogProducts().filter(item => String(item.id) !== String(id))));
+      }
+      window.dispatchEvent(new Event('ferremax:catalog-updated'));
+    },
+    async reset() {
+      if (remote) {
+        await data.products.reset();
+        await refreshCatalog();
+        window.dispatchEvent(new Event('ferremax:catalog-updated'));
+        return;
+      }
       localStorage.setItem("ferremax_catalog_v1", JSON.stringify(defaultCatalog));
       localStorage.setItem("ferremax_catalog_seed_v2", "true");
       localStorage.removeItem("ferremax_categories_v1");
     }
   };
+  await cartReady;
 
   // ==========================================================================
   // 5. SISTEMA DEL CARRITO DE COMPRAS
@@ -472,19 +533,9 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnCheckoutCart = document.getElementById("btnCheckoutCart");
   const btnCheckoutWhatsApp = document.getElementById("btnCheckoutWhatsApp");
 
-  function getCart() {
-    try {
-      const raw = localStorage.getItem("ferremax_cart");
-      return raw ? JSON.parse(raw) : [];
-    } catch {
-      return [];
-    }
-  }
-
-  function saveCart(cart) {
-    localStorage.setItem("ferremax_cart", JSON.stringify(cart));
-    renderCartUI();
-  }
+  const getCart = cart.get;
+  const cartError = error => alert('No se pudo actualizar el carrito: ' + error.message);
+  window.addEventListener('ferremax:cart-updated', renderCartUI);
 
   function openCart() {
     if (!cartDrawer) return;
@@ -506,40 +557,41 @@ document.addEventListener('DOMContentLoaded', () => {
   if (cartBackdrop) cartBackdrop.addEventListener("click", closeCart);
 
   function addToCart(item) {
-    const cart = getCart();
-    const existing = cart.find(c => c.id === item.id);
-    if (existing) {
-      existing.quantity += 1;
-    } else {
-      cart.push({
-        id: item.id,
-        name: item.name,
-        price: parseFloat(item.price),
-        img: item.img || fallbackImg,
-        quantity: 1
+    cart.change(items => {
+      const existing = items.find(c => c.id === item.id);
+      if (existing) existing.quantity += 1;
+      else items.push({
+        id: item.id, name: item.name, price: parseFloat(item.price),
+        img: item.img || fallbackImg, quantity: 1
       });
-    }
-    saveCart(cart);
-    openCart();
+      return items;
+    }).then(openCart).catch(cartError);
   }
 
   function updateCartQty(id, delta) {
-    const cart = getCart();
-    const item = cart.find(c => c.id === id);
+    const item = getCart().find(c => c.id === id);
     if (!item) return;
     if (item.quantity + delta <= 0) {
       removeFromCart(id);
       return;
     }
-    item.quantity += delta;
-    saveCart(cart);
+    cart.change(items => {
+      const current = items.find(c => c.id === id);
+      if (!current || current.quantity + delta <= 0) return;
+      current.quantity += delta;
+      return items;
+    }).catch(cartError);
   }
 
-  function removeFromCart(id) {
-    const cart = getCart();
-    const item = cart.find(product => product.id === id);
+  async function removeFromCart(id) {
+    const item = getCart().find(product => product.id === id);
     if (!item || !confirm(`¿Seguro que quieres retirar "${item.name}" del carrito?\n😢`)) return;
-    saveCart(cart.filter(product => product.id !== id));
+    try {
+      await cart.change(items => items.filter(product => product.id !== id));
+    } catch (error) {
+      cartError(error);
+      return;
+    }
     let feedback = document.querySelector(".cart-removal-feedback");
     if (!feedback) {
       feedback = document.createElement("div");
@@ -671,6 +723,14 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnClearSearch = document.getElementById("btnClearSearch");
   const categoryFiltersContainer = document.getElementById("categoryFilters");
 
+  await catalogReady;
+  if (remote && catalogGrid && !catalogError) {
+    try {
+      remoteRatings = await data.reviews.ratings();
+    } catch (error) {
+      console.error('No se pudieron cargar las calificaciones.', error);
+    }
+  }
   let activeCategory = "todos";
   let searchQuery = "";
 
@@ -685,6 +745,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function getProductReviews() {
+    if (remote) return remoteRatings;
     try {
       const saved = JSON.parse(localStorage.getItem("ferremax_reviews_v1") || "[]");
       return Array.isArray(saved) ? saved : [];
@@ -707,6 +768,10 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   function renderCatalogFiltered() {
+    if (catalogError) {
+      catalogGrid.textContent = 'No se pudo cargar el catálogo. ' + catalogError.message;
+      return;
+    }
     if (!catalogGrid) return;
     const allProducts = getCatalogProducts();
     const reviews = getProductReviews();
@@ -844,6 +909,10 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function renderOffers() {
     if (!offersGrid) return;
+    if (catalogError) {
+      offersGrid.textContent = 'No se pudieron cargar las ofertas. ' + catalogError.message;
+      return;
+    }
     const products = getCatalogProducts();
 
     offersGrid.innerHTML = products.map(prod => {
@@ -855,10 +924,10 @@ document.addEventListener('DOMContentLoaded', () => {
         <article class="feature-card product-card" style="position:relative;">
           <span class="badge-discount">-${discountPercent}% OFF</span>
           <div class="product-image-container">
-            <img src="${prod.img || fallbackImg}" alt="${prod.name}" class="product-img" loading="lazy">
+            <img src="${escapeHTML(prod.img || fallbackImg)}" alt="${escapeHTML(prod.name)}" class="product-img" loading="lazy">
           </div>
-          <h3>${prod.name}</h3>
-          <p>${prod.desc}</p>
+          <h3>${escapeHTML(prod.name)}</h3>
+          <p>${escapeHTML(prod.desc)}</p>
           <div class="product-footer">
             <div>
               <span class="old-price">S/. ${originalPrice.toFixed(2)}</span>
@@ -867,9 +936,9 @@ document.addEventListener('DOMContentLoaded', () => {
             <div class="product-action-btns">
               <button class="btn-add-cart btn-add-offer"
                 data-id="${prod.id}"
-                data-name="${prod.name} (-${discountPercent}% OFF)"
+                data-name="${escapeHTML(prod.name)} (-${discountPercent}% OFF)"
                 data-price="${discountedPrice.toFixed(2)}"
-                data-img="${prod.img}"
+                data-img="${escapeHTML(prod.img)}"
                 title="Añadir oferta a la canasta">🛒 Agregar</button>
               <a href="https://wa.me/${WHATSAPP_PHONE}?text=Hola%20FerreMax!%20Quiero%20consultar%20por%20la%20oferta%20de:%20${encodeURIComponent(prod.name)}%20con%20descuento%20de%20${discountPercent}%25%20(S/.%20${discountedPrice.toFixed(2)})"
                 target="_blank" rel="noopener noreferrer" class="btn btn-primary" style="padding:6px 14px; font-size:0.85rem;">
@@ -908,14 +977,23 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================================================
   const upcomingGrid = document.getElementById("upcomingProductGrid");
   if (upcomingGrid) {
-    upcomingGrid.innerHTML = defaultUpcoming.map(prod => `
+    let upcoming = defaultUpcoming;
+    if (remote) {
+      try {
+        upcoming = await data.products.list('proximo');
+      } catch (error) {
+        upcoming = [];
+        upcomingGrid.textContent = 'No se pudieron cargar los próximos productos. ' + error.message;
+      }
+    }
+    if (upcoming.length) upcomingGrid.innerHTML = upcoming.map(prod => `
       <article class="feature-card product-card" style="position:relative;">
-        <span class="badge-discount">${prod.badge}</span>
+        <span class="badge-discount">${escapeHTML(prod.badge || 'Próximamente')}</span>
         <div class="product-image-container">
-          <img src="${prod.img}" alt="${prod.name}" class="product-img" loading="lazy">
+          <img src="${escapeHTML(prod.img)}" alt="${escapeHTML(prod.name)}" class="product-img" loading="lazy">
         </div>
-        <h3>${prod.name}</h3>
-        <p>${prod.desc}</p>
+        <h3>${escapeHTML(prod.name)}</h3>
+        <p>${escapeHTML(prod.desc)}</p>
         <div class="product-footer">
           <span class="product-price" style="font-size:0.95rem;">Precio estimado: S/. ${parseFloat(prod.price).toFixed(2)}</span>
           <a href="https://wa.me/${WHATSAPP_PHONE}?text=Hola%20FerreMax!%20Quiero%20consultar%20cuando%20este%20disponible:%20${encodeURIComponent(prod.name)}"
@@ -934,13 +1012,30 @@ document.addEventListener('DOMContentLoaded', () => {
   const mensajeExito = document.getElementById("mensajeExito");
 
   if (formContactoPage) {
-    formContactoPage.addEventListener("submit", (e) => {
+    formContactoPage.addEventListener("submit", async (e) => {
       e.preventDefault();
       const nombre = document.getElementById("nombre")?.value.trim() || "";
       const telefono = document.getElementById("telefono")?.value.trim() || "";
       const correo = document.getElementById("correo")?.value.trim() || "";
       const motivo = document.getElementById("motivo")?.value || "";
       const mensaje = document.getElementById("mensaje")?.value.trim() || "";
+      const submit = formContactoPage.querySelector('button[type="submit"]');
+      const errorBox = document.getElementById('contactoError');
+      errorBox.hidden = true;
+      mensajeExito.style.display = 'none';
+
+      if (remote) {
+        submit.disabled = true;
+        try {
+          await data.forms.contact({ name: nombre, phone: telefono, email: correo, reason: motivo, message: mensaje });
+        } catch (error) {
+          errorBox.textContent = 'No se pudo guardar la consulta. ' + error.message;
+          errorBox.hidden = false;
+          return;
+        } finally {
+          submit.disabled = false;
+        }
+      }
 
       if (mensajeExito) {
         mensajeExito.style.display = "block";
