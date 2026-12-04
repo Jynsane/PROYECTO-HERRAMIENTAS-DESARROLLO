@@ -367,6 +367,7 @@
             <span class="role-badge role-${session.role}">${isAdmin ? 'Administrador' : 'Cliente'}</span>
           </div>
           ${isAdmin ? '<a href="Admin.html" class="user-dropdown-link" role="menuitem">🛠️ Panel de administración</a>' : ''}
+          ${root.FerreData.configured ? '<a href="Pedidos.html" class="user-dropdown-link" role="menuitem">📦 Mis pedidos</a>' : ''}
           <a href="Catalogo.html" class="user-dropdown-link" role="menuitem">🧰 Ver catálogo</a>
           <button class="user-dropdown-link user-logout" id="userLogoutBtn" role="menuitem">🚪 Cerrar sesión</button>
         </div>`;

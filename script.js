@@ -674,6 +674,7 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   // 1. Abrir Pasarela de Pago Segura en Pestaña Aparte (Simulada bajo normas)
   if (btnCheckoutCart) {
+    if (remote) btnCheckoutCart.querySelector('span').textContent = 'Continuar al pedido';
     btnCheckoutCart.addEventListener("click", () => {
       const cart = getCart();
       if (cart.length === 0) {

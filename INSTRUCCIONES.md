@@ -3,7 +3,7 @@
 ## 1. Crear la base de datos
 
 1. Abre tu proyecto en Supabase y entra a **SQL Editor**.
-2. Abre una consulta nueva, pega el contenido completo de [database.sql](database.sql) y pulsa **Run**. El script crea el esquema de FerreMax en una transacción. Ejecútalo una vez en un proyecto que todavía no tenga estas tablas.
+2. En una instalación nueva, abre una consulta, pega [database.sql](database.sql) y pulsa **Run**. A continuación ejecuta [pedidos.sql](pedidos.sql) en otra consulta. Si ya instalaste el esquema original de FerreMax, aplica solo `pedidos.sql` para habilitar los pedidos reales.
 3. En los ajustes de **Data API**, verifica que esté habilitada y que el esquema `public` esté expuesto. El SQL concede los permisos de cada tabla y función.
 4. Comprueba en **Table Editor** que `ferre_products` contiene 42 productos de catálogo y 8 próximos lanzamientos, y que `ferre_categories` contiene las 6 categorías originales.
 
@@ -65,3 +65,13 @@ El catálogo y los próximos lanzamientos residen en `ferre_products`. Las promo
 3. Completa una compra simulada con datos ficticios. Comprueba que el resumen se genera y que el carrito se vacía.
 4. Como administrador, verifica las solicitudes y la simulación en el panel. Agrega, edita y elimina un producto de prueba, responde a la reseña y repite una importación para comprobar el informe.
 5. Si falla la conexión, revisa la URL, la clave publicable, el acceso al CDN y que `database.sql` haya finalizado correctamente. Si falla la confirmación por correo, revisa el proveedor de correo y que `Login.html` figure en las URL de redirección.
+
+## 6. Registrar, despachar y consultar pedidos
+
+1. Como cliente, inicia sesión, agrega productos y abre la pasarela desde el carrito. Completa tu nombre y teléfono. Para envío a domicilio, indica también la dirección y el distrito.
+2. Pulsa **Revisar pedido**. El resumen usa los precios vigentes del catálogo y muestra el costo de envío. Puedes consultar las ofertas por WhatsApp y usar el cupón en la simulación. Pulsa **Confirmar pedido** para registrarlo y obtener un código como `FMX-1`. El cobro se coordina con la tienda.
+3. Abre **Mis pedidos** desde el menú de tu cuenta o desde la confirmación. Ahí puedes ver los productos, importes y estado de cada pedido de esa cuenta. Pulsa **Actualizar** para ver los cambios de la tienda.
+4. Como administrador, abre **Pedidos de la tienda** en `Admin.html`. Localiza el pedido por su código, revisa su contacto y entrega, y pulsa **Empezar preparación**. Cuando esté listo, marca **Despachado** para envíos o **Listo para retiro** para recogidas. Luego confirma la entrega.
+5. Para comprobar los permisos, registra una segunda cuenta de cliente y abre **Mis pedidos**. Su historial solo muestra pedidos de esa cuenta. Entra como administrador para comprobar la lista completa.
+
+Los pedidos confirmados se guardan en `ferre_orders` y `ferre_order_items`. La compra simulada sigue registrándose en `ferre_demo_orders`. Las consultas de carrito por WhatsApp siguen abriendo la conversación.

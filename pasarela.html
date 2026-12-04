@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Pago simulado | FerreMax</title>
+    <title>Pedidos y pago simulado | FerreMax</title>
     <meta name="description"
-        content="Simula el flujo de compra de FerreMax. No se realizan cobros ni se emiten comprobantes.">
+        content="Registra un pedido para despacho o retiro y explora el pago simulado de FerreMax.">
 
     <!-- Favicon -->
     <link rel="icon"
@@ -58,7 +58,7 @@
             <div class="step-divider"></div>
             <div class="step-item is-active">
                 <span class="step-num">2</span>
-                <span>2. Datos y pago simulado</span>
+                <span>2. Datos y entrega</span>
             </div>
             <div class="step-divider"></div>
             <div class="step-item">
@@ -68,6 +68,13 @@
         </div>
     </div>
 
+    <section class="checkout-empty-state" id="orderConfirmation" aria-labelledby="orderConfirmationTitle" hidden>
+        <h2 id="orderConfirmationTitle" tabindex="-1">Pedido registrado</h2>
+        <p id="orderConfirmationText" role="status"></p>
+        <a href="Pedidos.html" class="btn btn-primary">Ver mis pedidos</a>
+        <a id="orderWhatsAppLink" class="btn btn-outline" target="_blank" rel="noopener noreferrer">Coordinar por WhatsApp</a>
+    </section>
+
     <!-- Estado de Carrito Vacío (Se activa si no hay productos) -->
     <div class="checkout-empty-state" id="checkoutEmptyState" style="display: none;">
         <span class="empty-icon">🛒</span>
@@ -75,6 +82,7 @@
         <p>No tienes productos agregados para proceder con el pago. Visita nuestro catálogo para agregar herramientas y
             materiales de construcción.</p>
         <a href="Catalogo.html" class="btn btn-primary">Explorar Catálogo FerreMax</a>
+        <a href="Pedidos.html" class="btn btn-outline" id="emptyCartOrders" hidden>Ver mis pedidos</a>
     </div>
 
     <!-- Contenedor Principal del Checkout en 2 Columnas -->
@@ -118,7 +126,7 @@
                         <label class="form-label" for="inputFullName">Nombres y Apellidos completos <span
                                 class="required-dot">*</span></label>
                         <input type="text" id="inputFullName" class="form-input" placeholder="Ej. Carlos Mendoza Ramos"
-                            required>
+                            maxlength="100" required>
                     </div>
 
                     <div class="form-group">
@@ -147,7 +155,7 @@
                         <label class="form-label" for="inputPhone">Teléfono o WhatsApp <span
                                 class="required-dot">*</span></label>
                         <input type="tel" id="inputPhone" class="form-input" placeholder="Ej. 987 654 321"
-                            maxlength="12" required>
+                            maxlength="24" required>
                     </div>
 
                     <!-- Campos adicionales si selecciona Factura -->
@@ -200,18 +208,18 @@
                         <label class="form-label" for="inputAddress">Dirección exacta de entrega (Calle, Avenida, Mz,
                             Lote) <span class="required-dot">*</span></label>
                         <input type="text" id="inputAddress" class="form-input"
-                            placeholder="Ej. Jr. Las Malvinas 450, Urb. San José">
+                            placeholder="Ej. Jr. Las Malvinas 450, Urb. San José" maxlength="250">
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="inputCity">Distrito / Ciudad <span
                                 class="required-dot">*</span></label>
                         <input type="text" id="inputCity" class="form-input"
-                            placeholder="Ej. Lima, Callao, San Juan de Lurigancho">
+                            placeholder="Ej. Lima, Callao, San Juan de Lurigancho" maxlength="100">
                     </div>
                     <div class="form-group">
                         <label class="form-label" for="inputReference">Referencia para el transportista</label>
                         <input type="text" id="inputReference" class="form-input"
-                            placeholder="Ej. A 2 cuadras del mercado central">
+                            placeholder="Ej. A 2 cuadras del mercado central" maxlength="250">
                     </div>
                 </div>
             </section>
@@ -380,7 +388,7 @@
                             Interbank) o pago contraentrega.
                         </p>
                         <button type="button" class="btn-wa-direct" id="btnDirectWhatsApp">
-                            <span>Enviar Carrito a WhatsApp Oficial</span>
+                            <span>Consultar carrito por WhatsApp</span>
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor">
                                 <path d="M5 12h14M12 5l7 7-7 7" stroke="currentColor" stroke-width="2"
                                     stroke-linecap="round" stroke-linejoin="round" />
@@ -451,6 +459,19 @@
                             de Privacidad</a>.
                     </label>
                 </div>
+
+                <section id="realOrderBox" class="checkout-order" aria-labelledby="realOrderTitle" hidden>
+                    <h3 id="realOrderTitle">Pedido para despacho o retiro</h3>
+                    <p>Usa tu nombre y teléfono de contacto. Para despacho, completa también la dirección y el distrito. El pago se coordina con la tienda.</p>
+                    <button type="button" class="btn btn-primary btn-full" id="reviewRealOrder">Revisar pedido</button>
+                    <div id="realOrderQuote" hidden>
+                        <p>Estos son los precios vigentes del catálogo. Las ofertas y cupones simulados se pueden consultar por WhatsApp.</p>
+                        <ul id="realOrderItems"></ul>
+                        <p id="realOrderTotal"></p>
+                        <button type="button" class="btn btn-primary btn-full" id="confirmRealOrder">Confirmar pedido</button>
+                    </div>
+                    <p id="realOrderMessage" role="status" hidden></p>
+                </section>
 
                 <!-- Botón de Pago Principal -->
                 <button type="button" class="btn-pay-now" id="btnProcessPayment">
