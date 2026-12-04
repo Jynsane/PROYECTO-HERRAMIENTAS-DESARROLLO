@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="es">
+
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Mis pedidos | FerreMax</title>
+  <link rel="stylesheet"
+    href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Inter:wght@300;400;500;600;700&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+
+<body data-requiere-rol="cliente">
+  <header class="main-header scrolled" id="mainHeader">
+    <div class="header-container">
+      <a href="index.html" class="brand-logo" aria-label="FerreMax Inicio">
+        <span class="logo-icon">🔧</span>
+        <span class="logo-text">FerreMax</span>
+        <span class="logo-tagline">FERRETERÍA Y CONSTRUCCIÓN</span>
+      </a>
+      <nav class="nav-menu" id="navMenu" aria-label="Navegación principal">
+        <ul class="nav-list">
+          <li class="nav-item"><a href="index.html" class="nav-link">Inicio</a></li>
+          <li class="nav-item"><a href="index.html#especialidades" class="nav-link">Categorías</a></li>
+          <li class="nav-item dropdown">
+            <a href="Catalogo.html" class="nav-link dropdown-toggle">
+              Catálogo <span class="dropdown-arrow">▾</span>
+            </a>
+            <ul class="dropdown-menu">
+              <li><a href="Catalogo.html" class="dropdown-link">Ver Todo el Catálogo</a></li>
+              <li><a href="Ofertas_Catalogo.html" class="dropdown-link">Ofertas Especiales</a></li>
+              <li><a href="Proximos_Agregados.html" class="dropdown-link">Próximos Lanzamientos</a></li>
+              <li><a href="Resenas.html" class="dropdown-link">Reseñas y devoluciones</a></li>
+            </ul>
+          </li>
+          <li class="nav-item"><a href="index.html#nosotros" class="nav-link">Nosotros</a></li>
+          <li class="nav-item"><a href="Contacto.html" class="nav-link">Contacto</a></li>
+        </ul>
+      </nav>
+      <div class="header-actions">
+        <a href="Catalogo.html" class="btn btn-primary">Volver al catálogo</a>
+        <button class="hamburger-btn" id="hamburgerBtn" aria-label="Abrir menú de navegación" aria-expanded="false"
+          aria-controls="navMenu">
+          <span class="bar bar-1"></span><span class="bar bar-2"></span><span class="bar bar-3"></span>
+        </button>
+      </div>
+    </div>
+  </header>
+  <div class="menu-backdrop" id="menuBackdrop"></div>
+
+  <main class="returns-page">
+    <section class="returns-card" id="customerOrders" aria-labelledby="ordersTitle">
+      <h1 class="section-heading" id="ordersTitle">Mis pedidos</h1>
+      <div class="order-tools">
+        <button type="button" class="admin-btn" data-orders-refresh hidden>Actualizar</button>
+      </div>
+      <p data-orders-message class="order-message" role="status"></p>
+      <div data-orders-list class="admin-review-list"></div>
+    </section>
+  </main>
+
+  <footer class="main-footer">
+    <div class="footer-container">
+      <div class="footer-brand">
+        <div class="footer-logo"><span>🔧</span> FerreMax</div>
+        <p>Herramientas y materiales para construir, reparar y mejorar.</p>
+      </div>
+      <div class="footer-info">
+        <p><strong>Horario:</strong> Lun - Sáb: 9:00 AM - 8:00 PM</p>
+        <p><strong>Consultas:</strong> +51 984 110 884</p>
+      </div>
+      <div class="footer-bottom"><p>&copy; 2026 FerreMax. Todos los derechos reservados.</p></div>
+    </div>
+  </footer>
+
+  <script src="config.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="supabase-data.js"></script>
+  <script src="auth.js"></script>
+  <script src="script.js"></script>
+  <script src="pedidos.js"></script>
+</body>
+
+</html>

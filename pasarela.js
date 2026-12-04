@@ -103,6 +103,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   // 1. MANEJO DEL CARRITO (Lectura y sincronización)
   // ==========================================================================
   const getCart = cartStore.get;
+  let orderConfirmed = false;
   const cartError = error => alert('No se pudo actualizar el carrito: ' + error.message);
   window.addEventListener('ferremax:cart-updated', renderCheckout);
 
@@ -168,6 +169,7 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   function renderCheckout() {
+    if (orderConfirmed) return;
     const cart = getCart();
 
     if (cart.length === 0) {
@@ -562,7 +564,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     const docNum = inputDocNumber ? inputDocNumber.value.trim() : '';
     const compType = radioFactura && radioFactura.checked ? 'Factura Electrónica' : 'Boleta de Venta';
 
-    let msg = `🛒 *PEDIDO OFICIAL FERREMAX* 🛒%0A%0A`;
+    let msg = `🛒 *CONSULTA DE COMPRA FERREMAX* 🛒%0A%0A`;
     if (clientName) msg += `👤 *Cliente:* ${clientName}%0A`;
     if (clientPhone) msg += `📱 *Teléfono:* ${clientPhone}%0A`;
     if (docNum) msg += `📄 *${docType}:* ${docNum}%0A`;
@@ -592,6 +594,125 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   if (btnDirectWhatsApp) {
     btnDirectWhatsApp.addEventListener('click', sendOrderViaWhatsApp);
+  }
+
+  const data = window.FerreData;
+  if (data.configured) {
+    const session = window.FerreAuth.getSession();
+    const box = document.getElementById('realOrderBox');
+    const reviewButton = document.getElementById('reviewRealOrder');
+    const orderQuote = document.getElementById('realOrderQuote');
+    const confirmButton = document.getElementById('confirmRealOrder');
+    const message = document.getElementById('realOrderMessage');
+    let quote = null;
+    let busy = false;
+    const money = amount => 'S/. ' + Number(amount).toFixed(2);
+    box.hidden = false;
+    if (!session) reviewButton.textContent = 'Iniciar sesión para hacer un pedido';
+    else {
+      document.getElementById('emptyCartOrders').hidden = false;
+      if (!inputFullName.value) inputFullName.value = session.name;
+    }
+
+    function notifyOrder(text) {
+      message.textContent = text;
+      message.hidden = !text;
+    }
+
+    function setBusy(value) {
+      busy = value;
+      reviewButton.disabled = value;
+      confirmButton.disabled = value;
+    }
+
+    function deliveryFields() {
+      const fields = {
+        name: inputFullName.value.trim(), phone: inputPhone.value.trim(),
+        address: inputAddress.value.trim(), city: inputCity.value.trim(), reference: inputReference.value.trim()
+      };
+      if (fields.name.length < 3 || fields.name.length > 100) {
+        inputFullName.focus();
+        throw new Error('Indica un nombre entre 3 y 100 caracteres.');
+      }
+      if (!/^\+?\d{7,15}$/.test(fields.phone.replace(/[\s()-]/g, ''))) {
+        inputPhone.focus();
+        throw new Error('Indica un teléfono de contacto de 7 a 15 dígitos.');
+      }
+      if (currentDeliveryMethod === 'delivery' && (!fields.address || fields.address.length > 250
+        || !fields.city || fields.city.length > 100 || fields.reference.length > 250)) {
+        (fields.address ? inputCity : inputAddress).focus();
+        throw new Error('Indica la dirección y el distrito para el despacho.');
+      }
+      if (!document.getElementById('acceptTerms').checked) {
+        document.getElementById('acceptTerms').focus();
+        throw new Error('Acepta los términos y condiciones para continuar.');
+      }
+      return fields;
+    }
+
+    reviewButton.addEventListener('click', async () => {
+      if (!session) {
+        location.assign('Login.html?redirect=pasarela.html');
+        return;
+      }
+      if (busy) return;
+      setBusy(true);
+      quote = null;
+      orderQuote.hidden = true;
+      notifyOrder('');
+      try {
+        deliveryFields();
+        const reviewed = await data.orders.quote(currentDeliveryMethod);
+        if (reviewed.delivery !== currentDeliveryMethod) throw new Error('Cambió la modalidad de entrega. Vuelve a revisar.');
+        quote = reviewed;
+        const items = quote.items.map(item => {
+          const line = document.createElement('li');
+          line.textContent = item.quantity + ' × ' + item.product_name + ' · ' + money(item.unit_price * item.quantity);
+          return line;
+        });
+        document.getElementById('realOrderItems').replaceChildren(...items);
+        document.getElementById('realOrderTotal').textContent =
+          'Productos ' + money(quote.subtotal) + ' · Envío ' + money(quote.shipping) + ' · Total ' + money(quote.total);
+        orderQuote.hidden = false;
+      } catch (error) {
+        notifyOrder(error.message);
+      } finally {
+        setBusy(false);
+      }
+      if (quote) confirmButton.focus();
+    });
+
+    confirmButton.addEventListener('click', async () => {
+      if (!quote || busy) return;
+      setBusy(true);
+      notifyOrder('');
+      try {
+        if (quote.delivery !== currentDeliveryMethod) {
+          quote = null;
+          orderQuote.hidden = true;
+          throw new Error('Cambió la modalidad de entrega. Vuelve a revisar el pedido.');
+        }
+        const placed = await data.orders.place(quote, deliveryFields());
+        orderConfirmed = true;
+        checkoutMainContainer.style.display = 'none';
+        checkoutEmptyState.style.display = 'none';
+        const confirmation = document.getElementById('orderConfirmation');
+        document.getElementById('orderConfirmationText').textContent =
+          'Tu pedido ' + placed.reference + ' está pendiente de preparación. Total ' + money(placed.total) + '.';
+        const text = encodeURIComponent('Hola FerreMax, quiero coordinar el pago y la entrega del pedido ' + placed.reference + '.');
+        document.getElementById('orderWhatsAppLink').href = 'https://wa.me/' + WHATSAPP_PHONE + '?text=' + text;
+        confirmation.hidden = false;
+        document.getElementById('orderConfirmationTitle').focus();
+      } catch (error) {
+        if (error.cause?.code === '40001') {
+          quote = null;
+          orderQuote.hidden = true;
+        }
+        notifyOrder(error.message);
+      } finally {
+        setBusy(false);
+      }
+    });
   }
 
   // ==========================================================================

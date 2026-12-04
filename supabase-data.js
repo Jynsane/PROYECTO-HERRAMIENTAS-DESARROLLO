@@ -107,6 +107,47 @@
     manage: (email, action) => rpc('manage_user', { p_email: email, p_action: action })
   };
 
+  const orders = {
+    list: ({ userId, status } = {}) => list(() => {
+      let query = table('orders').select(
+        'id,reference,customer_name,phone,delivery,address,city,address_reference,subtotal,shipping,total,status,created_at,updated_at,items:ferre_order_items(line,product_name,unit_price,quantity)'
+      );
+      if (userId) query = query.eq('user_id', userId);
+      if (status) query = query.eq('status', status);
+      return query.order('created_at', { ascending: false }).order('id', { ascending: false });
+    }),
+    async quote(delivery) {
+      await cartQueue;
+      const quote = await rpc('quote_order', { p_delivery: delivery });
+      return { ...quote, delivery, requestId: newId() };
+    },
+    place: (quote, fields) => queueCart(async () => {
+      try {
+        const order = await rpc('place_order', {
+          p_request: quote.requestId, p_cart_version: quote.cart_version, p_fingerprint: quote.fingerprint,
+          p_delivery: quote.delivery, p_name: fields.name, p_phone: fields.phone,
+          p_address: fields.address, p_city: fields.city, p_address_reference: fields.reference
+        });
+        if (String(cartState.version) === String(quote.cart_version)) {
+          cartState = { items: [], version: Number(quote.cart_version) + 1 };
+          cartChanged();
+        }
+        return order;
+      } catch (error) {
+        if (error.cause?.code === '40001') {
+          try {
+            await loadCart();
+            cartChanged();
+          } catch (refreshError) {
+            console.error(refreshError);
+          }
+        }
+        throw error;
+      }
+    }),
+    updateStatus: (id, current, next) => rpc('set_order_status', { p_id: id, p_expected: current, p_next: next })
+  };
+
   const CART_KEY = 'ferremax_cart';
   const CART_IMPORT_KEY = 'ferremax_cart_import';
   let account = null;
@@ -154,8 +195,14 @@
   }
 
   let cartQueue = Promise.resolve();
+  function queueCart(operation) {
+    const task = cartQueue.then(operation);
+    cartQueue = task.catch(() => {});
+    return task;
+  }
+
   function changeCart(change) {
-    const task = cartQueue.then(async () => {
+    return queueCart(async () => {
       const next = change(getCart());
       if (!next) return;
       if (account) {
@@ -176,14 +223,6 @@
       }
       cartChanged();
     });
-    cartQueue = task.catch(() => {});
-    return task;
-  }
-
-  async function simulate({ method, delivery, coupon, items }) {
-    const task = cartQueue.then(() => recordSimulation({ method, delivery, coupon, items }));
-    cartQueue = task.catch(() => {});
-    return task;
   }
 
   async function recordSimulation({ method, delivery, coupon, items }) {
@@ -272,6 +311,7 @@
     }
   };
 
-  root.FerreData = { configured, requireClient, profiles, products, categories, reviews, forms,
-    cart: { init: initCart, get: getCart, change: changeCart, simulate }, migration };
+  root.FerreData = { configured, requireClient, profiles, products, categories, reviews, forms, orders,
+    cart: { init: initCart, get: getCart, change: changeCart, simulate: details => queueCart(() => recordSimulation(details)) },
+    migration };
 })(window);

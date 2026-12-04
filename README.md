@@ -54,6 +54,7 @@ Para configurar la base de datos, el acceso por correo y la migración del naveg
 * **Reseñas y calificaciones:** Los usuarios con sesión iniciada pueden puntuar de 0 a 5 estrellas, reseñar productos y adjuntar una imagen. El administrador puede responder o eliminar reseñas desde el panel. El catálogo muestra promedios, popularidad y productos destacados a partir de las reseñas guardadas.
 * **Catálogo ampliado:** Incluye 30 herramientas y materiales nuevos, búsqueda por etiquetas y categorías administrables desde el panel.
 * **Checkout simulado:** Presenta el flujo de compra y muestra confeti al completarlo; no procesa cargos, transferencias ni comprobantes tributarios.
+* **Pedidos y despacho:** El cliente puede confirmar un pedido para envío o retiro, ver su historial y consultar el estado. El administrador recibe sus datos de entrega y puede actualizar el pedido desde el panel.
 * **Devoluciones:** El formulario recibe el ID del producto, el motivo, el usuario y el teléfono. El panel permite consultar las solicitudes guardadas en Supabase y registrar su atención.
 * **Inicio de Sesión con Roles (Usuario / Administrador):**
   * Página `Login.html` con pestañas para **iniciar sesión** y **crear cuenta** (los registros nuevos son de tipo *cliente*).

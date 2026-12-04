@@ -224,6 +224,24 @@
                 <div class="admin-review-list" id="adminReviewList" aria-live="polite"></div>
             </section>
 
+            <section class="admin-panel" id="adminOrders" hidden aria-labelledby="adminOrdersTitle">
+                <div class="admin-panel-header">
+                    <div>
+                        <h2 id="adminOrdersTitle">Pedidos de la tienda</h2>
+                        <p class="admin-panel-description">Revisa los productos y los datos de entrega para preparar cada pedido.</p>
+                    </div>
+                    <div class="order-tools">
+                        <label for="orderStatusFilter">Estado</label>
+                        <select class="styled-select" id="orderStatusFilter">
+                            <option value="">Todos</option>
+                        </select>
+                        <button type="button" class="admin-btn" data-orders-refresh>Actualizar</button>
+                    </div>
+                </div>
+                <p data-orders-message class="order-message" role="status"></p>
+                <div data-orders-list class="admin-review-list"></div>
+            </section>
+
             <section class="admin-panel" id="adminInbox" hidden>
                 <div class="admin-panel-header">
                     <h2>Solicitudes y simulaciones</h2>
@@ -330,6 +348,7 @@
     <script src="script.js"></script>
     <script src="resenas.js"></script>
     <script src="admin.js"></script>
+    <script src="pedidos.js"></script>
 </body>
 
 </html>
