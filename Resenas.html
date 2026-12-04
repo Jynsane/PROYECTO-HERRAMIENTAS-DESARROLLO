@@ -28,19 +28,19 @@
       <nav class="nav-menu" id="navMenu" aria-label="Navegación principal">
         <ul class="nav-list">
           <li class="nav-item"><a href="index.html" class="nav-link">Inicio</a></li>
+          <li class="nav-item"><a href="index.html#especialidades" class="nav-link">Categorías</a></li>
           <li class="nav-item dropdown">
-            <a href="Catalogo.html" class="nav-link dropdown-toggle">
+            <a href="Catalogo.html" class="nav-link active dropdown-toggle">
               Catálogo <span class="dropdown-arrow">▾</span>
             </a>
             <ul class="dropdown-menu">
               <li><a href="Catalogo.html" class="dropdown-link">Ver Todo el Catálogo</a></li>
               <li><a href="Ofertas_Catalogo.html" class="dropdown-link">Ofertas Especiales</a></li>
               <li><a href="Proximos_Agregados.html" class="dropdown-link">Próximos Lanzamientos</a></li>
+              <li><a href="Resenas.html" class="dropdown-link active">Reseñas y devoluciones</a></li>
             </ul>
           </li>
-          <li class="nav-item"><a href="index.html#especialidades" class="nav-link">Categorías</a></li>
           <li class="nav-item"><a href="index.html#nosotros" class="nav-link">Nosotros</a></li>
-          <li class="nav-item"><a href="Resenas.html" class="nav-link active">Reseñas</a></li>
           <li class="nav-item"><a href="Contacto.html" class="nav-link">Contacto</a></li>
         </ul>
       </nav>
@@ -68,6 +68,7 @@
         <span class="section-badge">Experiencias FerreMax</span>
         <h1 class="section-heading">Reseñas de productos</h1>
         <p class="section-subheading">Comparte cómo te fue con una herramienta o producto del catálogo.</p>
+        <a href="Devoluciones.html" class="btn btn-outline reviews-return-link">Solicitar una devolución</a>
       </div>
 
       <div class="reviews-layout">
@@ -90,6 +91,19 @@
                 placeholder="¿Qué te pareció el producto?"></textarea>
               <span class="review-character-count"><span id="reviewCharacterCount">0</span>/600 caracteres</span>
             </div>
+
+            <fieldset class="review-field review-rating-field">
+              <legend>Calificación de 0 a 5 estrellas</legend>
+              <div class="review-rating" id="reviewRating" role="group" aria-label="Calificación de 0 a 5 estrellas">
+                <button type="button" class="rating-star" data-rating="1" aria-pressed="false" aria-label="1 estrella">★</button>
+                <button type="button" class="rating-star" data-rating="2" aria-pressed="false" aria-label="2 estrellas">★</button>
+                <button type="button" class="rating-star" data-rating="3" aria-pressed="false" aria-label="3 estrellas">★</button>
+                <button type="button" class="rating-star" data-rating="4" aria-pressed="false" aria-label="4 estrellas">★</button>
+                <button type="button" class="rating-star" data-rating="5" aria-pressed="false" aria-label="5 estrellas">★</button>
+                <button type="button" class="rating-clear" data-rating="0" aria-pressed="false">0 estrellas</button>
+              </div>
+              <span class="review-help" id="reviewRatingValue" aria-live="polite">Selecciona de 0 a 5 estrellas</span>
+            </fieldset>
 
             <div class="review-field">
               <label for="reviewImage">Imagen (opcional)</label>
@@ -145,6 +159,7 @@
 
   <script src="auth.js"></script>
   <script src="script.js"></script>
+  <script src="rating-utils.js"></script>
   <script src="resenas.js"></script>
 </body>
 

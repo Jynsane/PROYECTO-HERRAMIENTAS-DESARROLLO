@@ -66,7 +66,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
 
   // Autocompletar cuentas de prueba
-  document.querySelectorAll('.auth-demo-btn').forEach(btn => {
+  document.querySelectorAll('.admin-access-button').forEach(btn => {
     btn.addEventListener('click', () => {
       switchTab(true);
       document.getElementById('loginEmail').value = btn.dataset.email;

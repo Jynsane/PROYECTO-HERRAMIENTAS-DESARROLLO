@@ -70,11 +70,12 @@ document.addEventListener('DOMContentLoaded', () => {
   const btnWalletPlin = document.getElementById('btnWalletPlin');
   const walletQrImg = document.getElementById('walletQrImg');
   const walletQrAmount = document.getElementById('walletQrAmount');
-  const btnCopyPhone = document.getElementById('btnCopyPhone');
   const inputWalletOpCode = document.getElementById('inputWalletOpCode');
 
   // WhatsApp Tab
   const btnDirectWhatsApp = document.getElementById('btnDirectWhatsApp');
+  const fillSampleCardButton = document.getElementById('fillSampleCard');
+  const checkoutCartFeedback = document.getElementById('checkoutCartFeedback');
 
   // Modal Procesamiento y Voucher
   const processingModal = document.getElementById('processingModal');
@@ -113,18 +114,27 @@ document.addEventListener('DOMContentLoaded', () => {
     const cart = getCart();
     const item = cart.find(c => c.id === id);
     if (!item) return;
-    item.quantity += delta;
-    if (item.quantity <= 0) {
-      const idx = cart.indexOf(item);
-      cart.splice(idx, 1);
+    if (item.quantity + delta <= 0) {
+      removeItem(id);
+      return;
     }
+    item.quantity += delta;
     saveCart(cart);
   }
 
   function removeItem(id) {
-    let cart = getCart();
-    cart = cart.filter(c => c.id !== id);
-    saveCart(cart);
+    const cart = getCart();
+    const item = cart.find(product => product.id === id);
+    if (!item || !confirm(`¿Seguro que quieres retirar "${item.name}" del carrito?\n😢`)) return;
+    saveCart(cart.filter(product => product.id !== id));
+    if (checkoutCartFeedback) {
+      checkoutCartFeedback.textContent = `😢 Se retiró "${item.name}" del carrito.`;
+      checkoutCartFeedback.hidden = false;
+      clearTimeout(checkoutCartFeedback.timer);
+      checkoutCartFeedback.timer = setTimeout(() => {
+        checkoutCartFeedback.hidden = true;
+      }, 3500);
+    }
   }
 
   // ==========================================================================
@@ -168,20 +178,30 @@ document.addEventListener('DOMContentLoaded', () => {
     if (summaryItemsList) {
       summaryItemsList.innerHTML = cart.map(item => `
         <div class="summary-item-row">
-          <img src="${item.img}" alt="${item.name}" class="summary-item-img">
+          <img src="${escapeHTML(item.img)}" alt="${escapeHTML(item.name)}" class="summary-item-img">
           <div class="summary-item-info">
-            <h4 class="summary-item-name" title="${item.name}">${item.name}</h4>
+            <h4 class="summary-item-name" title="${escapeHTML(item.name)}">${escapeHTML(item.name)}</h4>
             <div class="summary-item-qty-price">
               S/. ${item.price.toFixed(2)} x 
-              <button class="btn-qty-mini" onclick="window.pasarelaUpdateQty(${item.id}, -1)">-</button>
+              <button class="btn-qty-mini" data-cart-action="decrease" data-cart-id="${escapeHTML(item.id)}" aria-label="Disminuir cantidad">-</button>
               <strong>${item.quantity}</strong>
-              <button class="btn-qty-mini" onclick="window.pasarelaUpdateQty(${item.id}, 1)">+</button>
-              <button class="btn-remove-mini" onclick="window.pasarelaRemove(${item.id})" title="Quitar">🗑️</button>
+              <button class="btn-qty-mini" data-cart-action="increase" data-cart-id="${escapeHTML(item.id)}" aria-label="Aumentar cantidad">+</button>
+              <button class="btn-remove-mini" data-cart-action="remove" data-cart-id="${escapeHTML(item.id)}" title="Quitar">🗑️</button>
             </div>
           </div>
           <div class="summary-item-total">S/. ${(item.price * item.quantity).toFixed(2)}</div>
         </div>
       `).join('');
+    }
+
+    function escapeHTML(value) {
+      return String(value).replace(/[&<>"']/g, character => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+      }[character]));
     }
 
     // Totales
@@ -205,15 +225,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
     if (totalElem) totalElem.textContent = `S/. ${totals.total.toFixed(2)}`;
     if (payBtnAmount) payBtnAmount.textContent = `S/. ${totals.total.toFixed(2)}`;
-    if (walletQrAmount) walletQrAmount.textContent = `Total a pagar: S/. ${totals.total.toFixed(2)}`;
+    if (walletQrAmount)     walletQrAmount.textContent = `Total referencial: S/. ${totals.total.toFixed(2)}`;
 
     // Actualizar cuotas si está en tarjeta
     updateInstallmentsBreakdown(totals.total);
   }
 
-  // Métodos expuestos globalmente para los botones inline del carrito
-  window.pasarelaUpdateQty = (id, delta) => updateItemQty(id, delta);
-  window.pasarelaRemove = (id) => removeItem(id);
+  if (summaryItemsList) {
+    summaryItemsList.addEventListener('click', event => {
+      const button = event.target.closest('[data-cart-action]');
+      if (!button) return;
+      const id = Number(button.dataset.cartId);
+      if (!Number.isSafeInteger(id)) return;
+      if (button.dataset.cartAction === 'decrease') updateItemQty(id, -1);
+      if (button.dataset.cartAction === 'increase') updateItemQty(id, 1);
+      if (button.dataset.cartAction === 'remove') removeItem(id);
+    });
+  }
 
   // ==========================================================================
   // 3. SELECCIÓN DE COMPROBANTE Y ENTREGA
@@ -297,12 +325,24 @@ document.addEventListener('DOMContentLoaded', () => {
         } else {
           const cart = getCart();
           const totals = calculateTotals(cart);
-          btnProcessPayment.innerHTML = `<span>Pagar S/. <span id="payBtnAmount">${totals.total.toFixed(2)}</span></span> <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>`;
+          btnProcessPayment.innerHTML = `<span>Simular compra · S/. <span id="payBtnAmount">${totals.total.toFixed(2)}</span></span> <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z"/></svg>`;
           btnProcessPayment.style.background = 'var(--color-primary)';
         }
       }
     });
   });
+
+  if (fillSampleCardButton) {
+    fillSampleCardButton.addEventListener('click', () => {
+      inputCardNumber.value = '4242 4242 4242 4242';
+      inputCardName.value = 'FERREMAX CLIENTE';
+      inputCardExp.value = '12/30';
+      inputCardCvv.value = '123';
+      [inputCardNumber, inputCardName, inputCardExp].forEach(input => {
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    });
+  }
 
   // ==========================================================================
   // 5. TARJETA INTERACTIVA 3D Y DETECCIÓN AUTOMÁTICA DE MARCA
@@ -475,22 +515,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Generar QR inicial
   generateWalletQr('Yape');
-
-  if (btnCopyPhone) {
-    btnCopyPhone.addEventListener('click', () => {
-      navigator.clipboard.writeText('984110884').then(() => {
-        const orig = btnCopyPhone.textContent;
-        btnCopyPhone.textContent = '¡Copiado!';
-        btnCopyPhone.style.color = '#2ECC71';
-        setTimeout(() => {
-          btnCopyPhone.textContent = orig;
-          btnCopyPhone.style.color = '';
-        }, 2000);
-      }).catch(() => {
-        alert('Número para transferir: 984 110 884 (FerreMax S.A.C.)');
-      });
-    });
-  }
 
   // ==========================================================================
   // 7. CUPÓN DE DESCUENTO
@@ -670,7 +694,7 @@ document.addEventListener('DOMContentLoaded', () => {
         return;
       }
 
-      // Iniciar simulación de procesamiento bancario 3D Secure
+      // Completar una simulación local; no se contacta a un proveedor de pago.
       runPaymentSimulation();
     });
   }
@@ -680,11 +704,11 @@ document.addEventListener('DOMContentLoaded', () => {
     processingModal.classList.add('is-active');
 
     const steps = [
-      'Iniciando pasarela de pago segura...',
-      'Cifrando información con SSL de 256 bits...',
-      'Verificando fondos y token bancario...',
-      'Autenticación 3D Secure aprobada con éxito ✓',
-      'Generando comprobante oficial de compra...'
+      'Iniciando el flujo de pago simulado...',
+      'Validando los datos ficticios en este navegador...',
+      'No se contacta a bancos ni se procesa dinero...',
+      'Preparando un resumen de compra ficticio...',
+      'Simulación completada ✓'
     ];
 
     let currentStepIndex = 0;
@@ -709,8 +733,8 @@ document.addEventListener('DOMContentLoaded', () => {
   function showSuccessVoucher() {
     const cart = getCart();
     const totals = calculateTotals(cart);
-    const orderNumber = 'FMX-2026-' + Math.floor(10000 + Math.random() * 90000);
-    const authCode = 'AUT-' + Math.floor(100000 + Math.random() * 900000);
+    const orderNumber = 'FMX-DEMO-' + Math.floor(10000 + Math.random() * 90000);
+    const authCode = 'REF-' + Math.floor(100000 + Math.random() * 900000);
 
     const now = new Date();
     const dateFormatted = now.toLocaleDateString('es-PE', {
@@ -734,9 +758,9 @@ document.addEventListener('DOMContentLoaded', () => {
     if (vMethod) {
       if (currentPaymentMethod === 'card') {
         const last4 = inputCardNumber?.value.replace(/\s/g, '').slice(-4) || '4242';
-        vMethod.textContent = `Tarjeta Débito/Crédito (•••• ${last4})`;
+        vMethod.textContent = `Tarjeta ficticia (•••• ${last4})`;
       } else {
-        vMethod.textContent = `Billetera Digital (${currentWallet.toUpperCase()} - Op: ${inputWalletOpCode?.value.trim()})`;
+        vMethod.textContent = `Billetera simulada ${currentWallet.toUpperCase()}`;
       }
     }
     if (vTotal) vTotal.textContent = `S/. ${totals.total.toFixed(2)}`;
@@ -745,14 +769,14 @@ document.addEventListener('DOMContentLoaded', () => {
     // Configurar acción de envío de voucher a WhatsApp
     if (btnSendVoucherWhatsApp) {
       btnSendVoucherWhatsApp.onclick = () => {
-        const voucherMsg = `✅ *COMPROBANTE DE COMPRA FERREMAX* ✅%0A%0A` +
+        const voucherMsg = `🧾 *RESUMEN DE COMPRA FERREMAX*%0A%0A` +
           `*Orden:* #${orderNumber}%0A` +
           `*Cliente:* ${vClientName.textContent}%0A` +
           `*Documento:* ${vDocType.textContent} ${vDocNum.textContent}%0A` +
-          `*Total Pagado:* S/. ${totals.total.toFixed(2)}%0A` +
+          `*Total referencial:* S/. ${totals.total.toFixed(2)}%0A` +
           `*Método:* ${vMethod.textContent}%0A` +
-          `*Código de Autorización:* ${authCode}%0A%0A` +
-          `Adjunto la constancia de mi compra para programar la entrega/despacho. ¡Gracias!`;
+          `*Código de referencia:* ${authCode}%0A%0A` +
+          `El pago no está conectado a un proveedor: no se realizó ningún cobro y este resumen no es un comprobante tributario.`;
         window.open(`https://wa.me/${WHATSAPP_PHONE}?text=${voucherMsg}`, '_blank');
       };
     }
@@ -766,6 +790,27 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Mostrar overlay del Voucher
     if (voucherOverlay) voucherOverlay.classList.add('is-active');
+    launchConfetti();
+  }
+
+  function launchConfetti() {
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const colors = ['#F28C28', '#E9B949', '#5CC8A1', '#69A9D8', '#F27878'];
+    const fragment = document.createDocumentFragment();
+    for (let index = 0; index < 70; index++) {
+      const piece = document.createElement('span');
+      piece.className = 'checkout-confetti-piece';
+      piece.style.left = Math.random() * 100 + 'vw';
+      piece.style.backgroundColor = colors[index % colors.length];
+      piece.style.setProperty('--confetti-duration', 1.8 + Math.random() * 1.8 + 's');
+      piece.style.setProperty('--confetti-delay', Math.random() * 0.6 + 's');
+      piece.style.setProperty('--confetti-drift', Math.round(Math.random() * 240 - 120) + 'px');
+      fragment.appendChild(piece);
+    }
+    document.body.appendChild(fragment);
+    window.setTimeout(() => {
+      document.querySelectorAll('.checkout-confetti-piece').forEach(piece => piece.remove());
+    }, 5000);
   }
 
   // Inicializar checkout
