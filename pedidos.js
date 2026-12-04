@@ -38,6 +38,7 @@
     const items = (order.items || []).slice().sort((a, b) => a.line - b.line);
     const address = [order.address, order.city, order.address_reference].filter(Boolean).join(' · ');
     const actions = admin ? availableActions(order) : [];
+    const payment = window.FerreData.orders.paymentLabel(order.payment_method);
     return `<article class="admin-review-card order-details">
       <div class="admin-review-heading">
         <strong>${escapeHTML(order.reference)}</strong>
@@ -52,6 +53,8 @@
       <ul>${items.map(item => `<li>${item.quantity} × ${escapeHTML(item.product_name)} ·
         ${money(item.unit_price * item.quantity)}</li>`).join('')}</ul>
       <p>Productos ${money(order.subtotal)} · Envío ${money(order.shipping)} · <strong>Total ${money(order.total)}</strong></p>
+      <p>${escapeHTML(payment)}${order.payment_status === 'simulado_aprobado'
+        ? ' · Aprobado en la simulación · ' + escapeHTML(order.payment_reference) : ''}</p>
       ${actions.length ? `<div class="order-tools">${actions.map(next => `
         <button type="button" class="admin-btn ${next === 'cancelado' ? 'admin-btn-danger' : ''}"
           data-order-id="${escapeHTML(order.id)}" data-current="${escapeHTML(order.status)}" data-next="${next}">
@@ -100,7 +103,9 @@
         const orders = await data.orders.list(admin ? { status: filter?.value } : { userId: session.id });
         if (currentLoad !== loadNumber) return;
         list.innerHTML = orders.map(order => renderOrder(order, admin)).join('');
-        statusMessage.textContent = orders.length ? '' : 'Todavía no hay pedidos para mostrar.';
+        statusMessage.textContent = orders.length ? '' : admin
+          ? 'Aquí aparecerán los pedidos que los clientes confirmen en la pasarela.'
+          : 'Aún no tienes pedidos confirmados. En la pasarela, elige Hacer un pedido para registrarlo.';
       } catch (error) {
         if (currentLoad === loadNumber) statusMessage.textContent = 'No se pudieron cargar los pedidos. ' + error.message;
       } finally {
@@ -110,6 +115,11 @@
 
     refresh.addEventListener('click', loadOrders);
     filter?.addEventListener('change', loadOrders);
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && !refresh.disabled && !list.querySelector('button:disabled')) {
+        loadOrders();
+      }
+    });
 
     if (admin) list.addEventListener('click', async event => {
       const button = event.target.closest('[data-order-id]');

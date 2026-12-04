@@ -3,7 +3,7 @@
 ## 1. Crear la base de datos
 
 1. Abre tu proyecto en Supabase y entra a **SQL Editor**.
-2. En una instalación nueva, abre una consulta, pega [database.sql](database.sql) y pulsa **Run**. A continuación ejecuta [pedidos.sql](pedidos.sql) en otra consulta. Si ya instalaste el esquema original de FerreMax, aplica solo `pedidos.sql` para habilitar los pedidos reales.
+2. En una instalación nueva, ejecuta [database.sql](database.sql), [pedidos.sql](pedidos.sql) y [pagos_pedidos.sql](pagos_pedidos.sql), en ese orden y en consultas separadas. Si ya tienes las tablas de pedidos, ejecuta solo `pagos_pedidos.sql` para agregar el medio y resultado del pago simulado a cada pedido.
 3. En los ajustes de **Data API**, verifica que esté habilitada y que el esquema `public` esté expuesto. El SQL concede los permisos de cada tabla y función.
 4. Comprueba en **Table Editor** que `ferre_products` contiene 42 productos de catálogo y 8 próximos lanzamientos, y que `ferre_categories` contiene las 6 categorías originales.
 
@@ -68,10 +68,11 @@ El catálogo y los próximos lanzamientos residen en `ferre_products`. Las promo
 
 ## 6. Registrar, despachar y consultar pedidos
 
-1. Como cliente, inicia sesión, agrega productos y abre la pasarela desde el carrito. Completa tu nombre y teléfono. Para envío a domicilio, indica también la dirección y el distrito.
-2. Pulsa **Revisar pedido**. El resumen usa los precios vigentes del catálogo y muestra el costo de envío. Puedes consultar las ofertas por WhatsApp y usar el cupón en la simulación. Pulsa **Confirmar pedido** para registrarlo y obtener un código como `FMX-1`. El cobro se coordina con la tienda.
-3. Abre **Mis pedidos** desde el menú de tu cuenta o desde la confirmación. Ahí puedes ver los productos, importes y estado de cada pedido de esa cuenta. Pulsa **Actualizar** para ver los cambios de la tienda.
-4. Como administrador, abre **Pedidos de la tienda** en `Admin.html`. Localiza el pedido por su código, revisa su contacto y entrega, y pulsa **Empezar preparación**. Cuando esté listo, marca **Despachado** para envíos o **Listo para retiro** para recogidas. Luego confirma la entrega.
-5. Para comprobar los permisos, registra una segunda cuenta de cliente y abre **Mis pedidos**. Su historial solo muestra pedidos de esa cuenta. Entra como administrador para comprobar la lista completa.
+1. Como cliente, inicia sesión, agrega productos y abre la pasarela desde el carrito. **Hacer un pedido** es la opción inicial. Completa el nombre y teléfono. Para envío a domicilio, indica también la dirección y el distrito.
+2. Elige **Tarjeta**, **Yape**, **Plin** o **Coordinar por WhatsApp**. Para la simulación, usa el botón que rellena los datos ficticios. Pulsa **Revisar pedido** para comprobar los precios vigentes y el costo de envío.
+3. Pulsa **Simular pago y confirmar**. La aprobación registra un pedido como `FMX-1` con una referencia de prueba como `SIM-FMX-1`. Puedes probar un rechazo con el segundo botón de tarjeta o de billetera. En ese caso conservas el carrito y puedes volver a intentar. En **Coordinar por WhatsApp**, el botón **Confirmar pedido** registra la orden con el pago por coordinar.
+4. Abre **Mis pedidos** desde la confirmación o el menú de tu cuenta. Ahí puedes ver los productos, los importes, el estado de entrega y el resultado simulado. La lista se actualiza al volver a la pestaña y también puedes pulsar **Actualizar**.
+5. Como administrador, abre **Pedidos de la tienda** en `Admin.html`. Revisa el contacto, la entrega y el resultado simulado. Pulsa **Empezar preparación**. Cuando esté listo, marca **Despachado** para envíos o **Listo para retiro** para recogidas. Luego confirma la entrega.
+6. Para comprobar los permisos, registra una segunda cuenta de cliente y abre **Mis pedidos**. Su historial solo muestra pedidos de esa cuenta. Entra como administrador para comprobar la lista completa.
 
-Los pedidos confirmados se guardan en `ferre_orders` y `ferre_order_items`. La compra simulada sigue registrándose en `ferre_demo_orders`. Las consultas de carrito por WhatsApp siguen abriendo la conversación.
+Los pedidos confirmados se guardan en `ferre_orders` y `ferre_order_items`. Supabase guarda únicamente el medio, el resultado y la referencia ficticia del pago. El número de tarjeta, el CVV, el vencimiento y el código de billetera se usan en el navegador. **Práctica sin pedido y consultas** conserva la compra de demostración en `ferre_demo_orders` y las cotizaciones de carrito por WhatsApp.

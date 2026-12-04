@@ -107,26 +107,48 @@
     manage: (email, action) => rpc('manage_user', { p_email: email, p_action: action })
   };
 
-  const orders = {
-    list: ({ userId, status } = {}) => list(() => {
-      let query = table('orders').select(
-        'id,reference,customer_name,phone,delivery,address,city,address_reference,subtotal,shipping,total,status,created_at,updated_at,items:ferre_order_items(line,product_name,unit_price,quantity)'
-      );
+  const paymentLabels = new Map([
+    ['tarjeta', 'Tarjeta simulada'], ['yape', 'Yape simulado'],
+    ['plin', 'Plin simulado'], ['coordinado', 'Pago por coordinar']
+  ]);
+
+  function listOrders({ userId, status }, showPayment) {
+    return list(() => {
+      const columns = 'id,reference,customer_name,phone,delivery,address,city,address_reference,subtotal,shipping,total,status,created_at,updated_at,items:ferre_order_items(line,product_name,unit_price,quantity)';
+      const paymentColumns = showPayment ? ',payment_method,payment_status,payment_reference' : '';
+      let query = table('orders').select(columns + paymentColumns);
       if (userId) query = query.eq('user_id', userId);
       if (status) query = query.eq('status', status);
       return query.order('created_at', { ascending: false }).order('id', { ascending: false });
-    }),
+    });
+  }
+
+  const orders = {
+    async list(filters = {}) {
+      try {
+        return await listOrders(filters, true);
+      } catch (error) {
+        if (!['42703', 'PGRST204'].includes(error.cause?.code) || !error.message.includes('payment_')) throw error;
+        return listOrders(filters, false);
+      }
+    },
+    paymentLabel: method => paymentLabels.get(method) || paymentLabels.get('coordinado'),
     async quote(delivery) {
       await cartQueue;
       const quote = await rpc('quote_order', { p_delivery: delivery });
       return { ...quote, delivery, requestId: newId() };
     },
-    place: (quote, fields) => queueCart(async () => {
+    place: (quote, fields, payment = 'coordinado') => queueCart(async () => {
+      const payload = {
+        p_request: quote.requestId, p_cart_version: quote.cart_version, p_fingerprint: quote.fingerprint,
+        p_delivery: quote.delivery, p_name: fields.name, p_phone: fields.phone,
+        p_address: fields.address, p_city: fields.city, p_address_reference: fields.reference
+      };
       try {
-        const order = await rpc('place_order', {
-          p_request: quote.requestId, p_cart_version: quote.cart_version, p_fingerprint: quote.fingerprint,
-          p_delivery: quote.delivery, p_name: fields.name, p_phone: fields.phone,
-          p_address: fields.address, p_city: fields.city, p_address_reference: fields.reference
+        const order = await rpc('checkout_order', { ...payload, p_payment_method: payment }).catch(error => {
+          if (error.cause?.code !== 'PGRST202') throw error;
+          if (payment === 'coordinado') return rpc('place_order', payload);
+          throw new Error('Este proyecto requiere aplicar pagos_pedidos.sql para registrar el pago simulado.');
         });
         if (String(cartState.version) === String(quote.cart_version)) {
           cartState = { items: [], version: Number(quote.cart_version) + 1 };
